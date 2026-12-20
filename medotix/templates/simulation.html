@@ -1,0 +1,13 @@
+<article class="glass"><h2>Test a demand shock</h2>
+<p>Independent synthetic calendar. The outage affects Atlas for two days. No bookings will change.</p>
+<form class="row" id="scenario" data-rev="{{version}}">
+{% for k,label,a,b,v in [('days','Days',2,7,5),('seed','Seed',0,99999,26),('demand','Demand factor',0.5,2,1),('outage','Capacity loss %',0,100,0)] %}
+<label>{{label}}<input name="{{k}}" type="number" min="{{a}}" max="{{b}}" step="{{0.1 if k=='demand' else 1}}" value="{{experiment.parameters[k] if experiment else v}}" required></label>{% endfor %}
+<label>Block supply<select name="disruption">{% for id in ['None','D','E','Both'] %}<option value="{{id}}" {{'selected' if experiment and experiment.parameters.disruption==id}}>{{sites.get(id,id)}}</option>{% endfor %}</select></label>
+<button class="primary">Run simulation</button></form></article>
+{% if experiment %}<p>{{experiment.stamp|when}} · Run {{experiment.run}}</p>
+<div class="grid">{% for r in experiment.results %}<article class="glass"><h2>{{r.strategy}}</h2><strong>{{r.served}} of {{r.requests}} served</strong><meter value="{{r.coverage}}" max="100"></meter>
+{% for k,label in [('coverage','Served %'),('unserved','Unserved'),('withdrawn','Withdrawn'),('mean','Mean days'),('p90','P90 days'),('unused','Unused places'),('utilization','Utilization %'),('unmet_units','Unmet units'),('expired','Expired units'),('freight_km','Transport km'),('seconds','Runtime in seconds')] %}<p>{{label}} · {{r[k]}}</p>{% endfor %}
+{% for zone,z in r.zones.items() %}<p>{{zone}} ({{z.n}}) · {{z.mean}} mean · {{z.p90}} P90</p>{% endfor %}{{r.statuses|unique|join(', ')}}</article>{% endfor %}</div>
+<p>Wait counts days from arrival to visit. Unserved requests count through the day after the horizon. Withdrawals are excluded.</p>
+<button data-file="csv">Download CSV</button> <button data-file="json">Download JSON</button>{% endif %}

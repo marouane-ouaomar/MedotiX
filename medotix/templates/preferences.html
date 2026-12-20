@@ -1,0 +1,11 @@
+<details class="glass" id="request"><summary>＋ Request an appointment</summary>
+<form id="preferences" class="row"><label>Service<select name="service">{% for name in services %}<option>{{name}}</option>{% endfor %}</select></label>
+<label>Preferred hospital<select name="origin">{% for id in 'ABC' %}<option value="{{id}}">{{sites[id]}}</option>{% endfor %}</select></label>
+<label>From<input type="date" name="earliest" min="{{first}}" max="{{last}}" value="{{first}}" required></label>
+<label>Through<input type="date" name="latest" min="{{first}}" max="{{last}}" value="{{last}}" required></label>
+<label>Time<select name="period"><option>Either</option><option>Morning</option><option>Afternoon</option></select></label>
+<label>Area<select name="zone">{% for name in zones %}<option>{{name}}</option>{% endfor %}</select></label>
+<label>Travel limit in km<input name="radius" type="number" min="1" max="30" value="20" required></label>
+<label>Step free access<input type="checkbox" name="accessible" value="true"></label>
+<button class="primary">Send request</button></form>
+<p>Hospital staff review eligibility. Cedar offers imaging only and has stairs. Rescheduling releases your previous request.</p></details>

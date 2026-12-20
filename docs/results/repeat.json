@@ -1,0 +1,93 @@
+{
+  "parameters": {
+    "seed": 41,
+    "days": 5,
+    "demand": 1,
+    "outage": 0,
+    "disruption": "None"
+  },
+  "results": [
+    {
+      "strategy": "Local",
+      "requests": 77,
+      "withdrawn": 2,
+      "served": 41,
+      "unserved": 36,
+      "coverage": 53.25,
+      "mean": 2.481,
+      "p90": 6.0,
+      "unused": 79,
+      "utilization": 34.17,
+      "unmet_units": 68,
+      "delivered": 75,
+      "expired": 19,
+      "freight_km": 333.77,
+      "zones": {
+        "West": {
+          "n": 46,
+          "mean": 3.13,
+          "p90": 6.0
+        },
+        "Central": {
+          "n": 20,
+          "mean": 1.1,
+          "p90": 1.1
+        },
+        "East": {
+          "n": 11,
+          "mean": 2.273,
+          "p90": 6.0
+        }
+      },
+      "seconds": 0.015,
+      "statuses": [
+        "Local queue",
+        "Local queue",
+        "Local queue",
+        "Local queue",
+        "Local queue"
+      ]
+    },
+    {
+      "strategy": "MedotiX",
+      "requests": 77,
+      "withdrawn": 2,
+      "served": 66,
+      "unserved": 11,
+      "coverage": 85.71,
+      "mean": 1.429,
+      "p90": 2.0,
+      "unused": 54,
+      "utilization": 55.0,
+      "unmet_units": 18,
+      "delivered": 125,
+      "expired": 19,
+      "freight_km": 485.73,
+      "zones": {
+        "West": {
+          "n": 46,
+          "mean": 1.674,
+          "p90": 5.0
+        },
+        "Central": {
+          "n": 20,
+          "mean": 1.1,
+          "p90": 1.1
+        },
+        "East": {
+          "n": 11,
+          "mean": 1.0,
+          "p90": 1.0
+        }
+      },
+      "seconds": 0.156,
+      "statuses": [
+        "Optimal",
+        "Optimal",
+        "Optimal",
+        "Optimal",
+        "Optimal"
+      ]
+    }
+  ]
+}
