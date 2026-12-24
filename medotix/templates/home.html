@@ -1,41 +1,21 @@
-<!doctype html>
-<html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>MedotiX · Healthcare, in sync.</title>
-<link rel="icon" href="/static/brand/Favicon.svg">
-<link rel="stylesheet" href="/static/brand/medotix.css">
-<link rel="stylesheet" href="/static/app.css">
-<script type="module" src="/static/app.js"></script>
-</head><body>
-<div id="notice" role="status" aria-live="polite"></div>
-<div id="public" class="wrap">
-<header><img class="logo" src="/static/brand/MedotiX-Signature.svg" alt="MedotiX">
-<nav><a href="#patient">Patients</a><a href="#hospital">Hospitals</a><a href="#depot">Distribution</a></nav>
-<button data-login="Sign in">Sign in ↗</button></header>
-<main><section class="hero">
-<div><small>Healthcare orchestration</small>
-<h1>Healthcare,<br><span>in sync.</span></h1>
-<p>Find an appointment that works for you. Give care teams a way to check available rooms and supplies before you arrive.</p>
-<div class="row"><button class="primary" data-login="Create patient account">Find an appointment</button><button data-login="Sign in">Open workspace ↗</button></div></div>
-<img class="art" src="/static/brand/Three-loops.png" alt="" fetchpriority="high">
-</section>
-<div class="grid">
-{% for id,icon,title,action in [('patient','Patients','Patients','Choose a time'),('hospital','Hospitals','Hospitals','Plan the day'),('depot','Distribution','Distribution','Coordinate supplies')] %}
-<button id="{{id}}" class="glass entry" data-login="Sign in"><img src="/static/brand/{{icon}}.svg" alt=""><span>{{title}}<strong>{{action}}</strong></span>↗</button>
-{% endfor %}</div>
-<section class="story"><small>Control Tower &nbsp; / &nbsp; Synthetic network</small>
-<h2>Can another hospital take the visit?</h2>
-<p>A free appointment still needs supplies. MedotiX checks both, then asks the patient, hospital and distributor to review the plan.</p>
-{% if benchmark %}{% set a,b=benchmark.results %}
-<p>In a five day simulation, coordinated scheduling served {{b.served}} of {{b.requests}} requests compared with {{a.served}} locally. Simulated transport rose from {{a.freight_km}} to {{b.freight_km}} km. Distance and expiry are planning measures, not evidence of environmental savings.</p>{% endif %}
-<p>We propose free patient access and subscriptions for hospital networks and distributors, with optional integration services and future regional planning tools. Clinical, privacy and operational review would be essential before real use.</p>
-</section></main><footer>Synthetic data only · No medical advice or emergency services</footer></div>
-<dialog aria-labelledby="authTitle"><button class="close" aria-label="Close">×</button>
-<img class="logo" src="/static/brand/MedotiX-Signature.svg" alt="MedotiX">
-<h2 id="authTitle">Sign in</h2><p>{{'Local Firebase demo' if local else 'Demonstration'}} · Use fictional details only.</p>
+{% from 'ui.html' import icon,logo,tag %}
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MedotiX · New York care network</title><link rel="icon" href="/static/mark.svg"><link rel="stylesheet" href="/static/app.css?v=3">
+<script type="module" src="/static/app.js?v=3"></script></head>
+<body><div id="public">
+<header class="top">{{logo()}}<nav><a href="/" class="selected">{{icon('Map')}} Network map</a><a href="#about">How it works</a></nav><div class="row">{{tag()}}<button class="primary" data-login="Sign in">Sign in {{icon('arrow')}}</button></div></header>
+<main>{% include 'network.html' %}</main>
+<dialog id="about"><button class="close" aria-label="Close">×</button>{{logo()}}<h2>One visit, three decisions</h2>
+<p>Choose a hospital to trace its supply links. Sign in to request an appointment or open your staff workspace.</p>
+<p>Hospital staff review the visit. A supplier checks stock. The patient accepts the offer. Only then does MedotiX reserve a slot and supplies.</p>
+<p>Hospitals can also order directly from a supply hub.</p>
+<p class="muted">The New York hospitals are real. All routes, services, orders and capacity figures are simulated. No hospital affiliation or real appointments.</p>
+<button class="primary" data-login="Create patient account">Create patient account</button></dialog></div>
+<dialog id="access" aria-labelledby="authTitle"><button class="close" aria-label="Close">×</button>{{logo()}}
+<h2 id="authTitle">Sign in</h2><p class="muted">{{'Local demo' if local else 'Simulation'}} · Use fictional details only</p>
 <form id="login"><label>Email<input name="email" type="email" autocomplete="username" required></label>
 <label>Password<input name="password" type="password" autocomplete="current-password" minlength="6" required></label>
 <button class="primary">Sign in</button></form><p role="alert"></p>
 <button data-login="Create patient account">Create patient account</button>
 <button data-login="Sign in">Sign in</button><button data-login="Reset password">Reset password</button>
-</dialog><div id="private" hidden></div></body></html>
+</dialog><div id="private" hidden></div><div role="status" id="notice"></div></body></html>

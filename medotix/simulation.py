@@ -95,7 +95,7 @@ class Twin:
     def __init__(self, scene: Scenario, local: bool, people: dict[str, Case]):
         self.scene = scene
         self.local = local
-        self.board = calendar(START, scene.days)
+        self.board = calendar(START, scene.days, benchmark=True)
         for s in self.board.slots.values():
             if s.site == "A" and s.day <= day_after(START, 1):
                 s.capacity = int(s.capacity * (100 - scene.outage) / 100)

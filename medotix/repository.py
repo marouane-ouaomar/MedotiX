@@ -4,9 +4,24 @@ from hashlib import sha256
 
 from firebase_admin import firestore
 
-from medotix.domain import Board, Member, Role, now
+from medotix.domain import Board, Member, Role, calendar, now
 from medotix.firebase import database
 from medotix.workflow import Command, Conflict, apply, ensure, require
+
+
+def load_board(data: dict) -> Board:
+    """Expand earlier demo calendars in memory without rewriting existing records."""
+    board = Board.model_validate(data)
+    if not any(s.site == "F" for s in board.slots.values()):
+        extra = calendar(board.first)
+        for key, slot in extra.slots.items():
+            if slot.site in ("F", "G", "H", "I", "J"):
+                board.slots[key] = slot
+        for stock in board.stocks.values():
+            stock.destinations.extend(
+                k for k in ("F", "G", "H", "I", "J") if k not in stock.destinations
+            )
+    return board
 
 
 def scope(member: Member) -> str:
@@ -37,7 +52,7 @@ class Network:
         snap = self.board.get(transaction=transaction, timeout=5)
         if not snap.exists:
             raise Conflict("No demo calendar. Run the seed command.")
-        return Board.model_validate(snap.to_dict())
+        return load_board(snap.to_dict())
 
     def history(self, member: Member) -> list[dict]:
         return [
@@ -72,6 +87,26 @@ class Network:
             org=member.org,
         )
         feeds: dict[str, list[str]] = {"admin.": [], scope(member): []}
+        affected = [c.id for c in changes]
+        order_id = (
+            "SO" + cmd.key.hex[:8].upper() if cmd.action == "order" else cmd.target
+        )
+        if cmd.action in (
+            "order",
+            "authorize",
+            "refuse",
+            "withdraw",
+            "ship",
+            "deliver",
+        ):
+            order = board.orders[order_id]
+            affected = [order.id]
+            for group in (
+                "admin.",
+                "hospital." + order.hospital,
+                "distribution." + order.depot,
+            ):
+                feeds[group] = affected
         for case in changes:
             keys = {
                 "patient." + case.owner,
@@ -100,7 +135,7 @@ class Network:
                     actor=member.uid,
                     target=cmd.target,
                     fingerprint=fingerprint,
-                    affected=[c.id for c in changes],
+                    affected=affected,
                     serverTime=firestore.SERVER_TIMESTAMP,
                 ),
             )

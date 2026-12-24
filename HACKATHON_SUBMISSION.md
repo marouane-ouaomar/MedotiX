@@ -12,6 +12,8 @@ This coordination gap inspired MedotiX. Patients can compare practical alternati
 
 ## What works
 
+The map connects eight real New York hospital locations to two simulated suppliers. A hospital can request stock independently of an appointment. The supplier reviews available units above reserve, approves and dispatches the order. The receiving hospital confirms delivery.
+
 Patients request scheduled services within their travel and access limits. Staff authorize eligibility and priority. The Control Tower compares demand with open windows and searches for an assignment with an eligible supply route. Hospital, supplier and patient must all agree. A transaction checks the latest state before it holds a place and reserves units.
 
 The distinctive feature is a shared decision across these layers. An empty room without supply cannot become a valid proposal. The separate scenario editor lets judges change volume, outages, supply access and horizon without affecting the appointment ledger.
@@ -20,7 +22,7 @@ FastAPI, Jinja, Firebase Auth and Firestore connect the four workspaces. Python 
 
 ## Evidence and limitations
 
-The synthetic history contains 364 days per series. On 56 held out Atlas imaging days, Ridge recorded 2.050 mean absolute error compared with 3.768 for the weekly baseline. A fictional campaign flag is known in advance. The model cannot foresee unexpected disasters.
+The synthetic history contains 364 days per series. On 56 held out Bellevue imaging days, Ridge recorded 2.050 mean absolute error compared with 3.768 for the weekly baseline. A fictional campaign flag is known in advance. The model cannot foresee unexpected disasters.
 
 In a five day experiment with seed 26, 69 requests remained after withdrawals. The local strategy served 43 and coordination served 64. Mean wait scores were 2.159 and 1.130 days including a penalty for open requests. Simulated freight rose from 347.75 to 476.39 km. Both lost 12 units to expiry. The second seed served 41 and 66 out of 77. Blocking both suppliers left all 134 stress requests open. [Download the comparison](docs/results/standard.csv).
 
@@ -28,7 +30,7 @@ The challenging part was keeping tentative offers separate from commitments duri
 
 ## Judge walkthrough
 
-Follow [local setup](Deployement.md) and use the private logins generated on that machine. Before recording, reset the disposable project and prepare separate browser sessions for tower, bay, depot and patient. The seed already contains approved requests at Atlas. To show intake as well, create a separate day care request in patient and review it in atlas. Refresh after switching users. The recording should exclude credentials, email fields, logs and browser developer tools containing tokens.
+Follow [local setup](Deployement.md) and use the private logins generated on that machine. Before recording, reset the disposable project and prepare separate browser sessions for tower, bay, depot and patient. The seed already contains approved requests at Bellevue. To show intake as well, create a separate day care request in patient and review it in atlas. Refresh after switching users. The recording should exclude credentials, email fields, logs and browser developer tools containing tokens.
 
 ## Elevator pitch
 
@@ -36,19 +38,21 @@ When a patient needs an appointment, the nearest hospital can be full while a se
 
 ## Video script
 
+For the interactive demonstration, use the [map and supply ordering walkthrough](docs/Demo.md). The recording below uses a fresh emulator session.
+
 ### 0:00 to 0:25 · The problem
 
-Show the landing screen, then the waiting requests.
+Select Bellevue on the map. Follow its link to the Queens Supply Depot, then show the waiting requests.
 
-“Atlas Hospital has a queue. Bay Hospital has free appointments. The kits are at Central Depot. How do we offer an earlier visit without promising a place or a supply that someone else needs? MedotiX brings the patient, hospital and supplier into one decision.”
+“Bellevue has a queue. Elmhurst has free appointments. The kits are at Queens Supply Depot. How do we offer an earlier visit without promising a place or a supply that someone else needs? MedotiX brings the patient, hospital and supplier into one decision.”
 
 ### 0:25 to 1:20 · The plan
 
 Open Control Tower, show the forecast and route diagram, then run allocation. Filter by MR001.
 
-“This is the fictional Meridian network. A scheduled referral campaign increases expected imaging demand at Atlas. The dotted forecast and shaded error band show the planning risk. The queue below contains actual demo requests approved by staff.
+“These are real New York locations with simulated services and routes. A scheduled referral campaign increases expected imaging demand at Bellevue. The dotted forecast and shaded error band show the planning risk. The queue below contains actual demo requests approved by staff.
 
-Python checks each visit against eligible hospitals, access needs, appointment windows and travel limits. It also checks reserve stock, expiry and time for delivery. Now I run the allocation. Look at MR001. The offer uses a morning window at Bay and two kits from Central Depot. We can inspect the source snapshot, alternatives and the projected effect on remaining capacity. Nothing has been reserved yet.”
+Python checks each visit against eligible hospitals, access needs, appointment windows and travel limits. It also checks reserve stock, expiry and time for delivery. Now I run the allocation. Look at MR001. The offer uses a morning window at Elmhurst and two kits from Queens Supply Depot. We can inspect the source snapshot, alternatives and the projected effect on remaining capacity. Nothing has been reserved yet.”
 
 ### 1:20 to 2:10 · The decision
 
@@ -62,7 +66,7 @@ The patient accepts. The server checks all three decisions and reads the latest 
 
 Run the default simulation and download JSON. Repeat with both suppliers blocked.
 
-“We replayed the same arrivals and cancellations under two scheduling strategies. With seed 26 the local queue served 43 of 69 requests. Coordination served 64. The tradeoff was more transport, while expiry stayed the same. We count open requests in the wait score. Now I block both suppliers. The optimizer reports no feasible routes. These results come from Python experiments that you can repeat locally.”
+“In the separate three hospital benchmark we replayed the same arrivals and cancellations under two scheduling strategies. With seed 26 the local queue served 43 of 69 requests. Coordination served 64. The tradeoff was more transport, while expiry stayed the same. We count open requests in the wait score. Now I block both suppliers. The optimizer reports no feasible routes. These results come from Python experiments that you can repeat locally.”
 
 ### 2:45 to 3:00 · Close
 

@@ -1,5 +1,5 @@
 <article class="glass"><h2>Test a demand shock</h2>
-<p>Independent synthetic calendar. The outage affects Atlas for two days. No bookings will change.</p>
+<p>Original three hospital benchmark · Results are saved separately from appointments.</p>
 <form class="row" id="scenario" data-rev="{{version}}">
 {% for k,label,a,b,v in [('days','Days',2,7,5),('seed','Seed',0,99999,26),('demand','Demand factor',0.5,2,1),('outage','Capacity loss %',0,100,0)] %}
 <label>{{label}}<input name="{{k}}" type="number" min="{{a}}" max="{{b}}" step="{{0.1 if k=='demand' else 1}}" value="{{experiment.parameters[k] if experiment else v}}" required></label>{% endfor %}

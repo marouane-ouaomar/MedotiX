@@ -21,6 +21,11 @@ ROLES = {
     "depot": ("distribution", "D"),
     "blood": ("distribution", "E"),
     "tower": ("admin", ""),
+    "woodhull": ("hospital", "F"),
+    "harlem": ("hospital", "G"),
+    "kings": ("hospital", "H"),
+    "brooklyn": ("hospital", "I"),
+    "flushing": ("hospital", "J"),
 }
 
 

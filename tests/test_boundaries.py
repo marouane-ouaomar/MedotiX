@@ -71,7 +71,9 @@ def test_blocked_route():
     b, q, d = batch()
     b.stocks["D"].destinations = []
     assert set(solve(b, q, d).unresolved.values()) == {"Supply route unavailable"}
-    assert len(diagram(b)["edges"]) == 11
+    assert {(e["source"], e["end"]) for e in diagram(b)["edges"]} == {
+        ("E", site) for site in "ABFGHIJ"
+    }
 
 
 def test_privacy():

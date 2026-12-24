@@ -31,7 +31,9 @@ def generate(seed: int = 26, days: int = DAYS, shock: float = 8) -> pd.DataFrame
     rng = np.random.default_rng(seed)
     records = []
     for site, service in series_keys():
-        base = {"A": 5, "B": 3, "C": 2}[site] if service == "Imaging" else 2
+        base = (
+            {"A": 5, "B": 3, "G": 4, "J": 3}.get(site, 2) if service == "Imaging" else 2
+        )
         for i in range(days):
             mean = (
                 base

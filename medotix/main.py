@@ -16,8 +16,12 @@ from google.api_core.exceptions import GoogleAPIError
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from medotix.components import queue, supplies
 from medotix.domain import Member, Role
 from medotix.firebase import LOCAL, WEB, identify
+from medotix.locations import FACILITIES
+from medotix.network import diagram
+from medotix.operations import operations
 from medotix.presentation import readable, workspace
 from medotix.repository import Network
 from medotix.simulation import export_csv
@@ -110,7 +114,9 @@ def current(request: Request) -> Member:
 def landing():
     results = BASE.parent / "docs/results/standard.json"
     report = json.loads(results.read_text()) if results.exists() else {}
-    return templates.get_template("home.html").render(local=LOCAL, benchmark=report)
+    return templates.get_template("home.html").render(
+        local=LOCAL, benchmark=report, diagram=diagram(), facilities=FACILITIES
+    )
 
 
 @app.get("/config")
@@ -136,6 +142,18 @@ def view(
     data = workspace(net.read(), member, section, query, status, page, days)
     if section == "activity":
         data["history"] = net.history(member)
+    if section == "orders":
+        data["supply_panel"] = supplies(data)
+    if section in ("overview", "requests"):
+        data["request_panel"] = queue(data)
+    if member.role != Role.patient and section in (
+        "overview",
+        "requests",
+        "forecast",
+        "capacity",
+        "inventory",
+    ):
+        data["operations_panel"] = operations(data)
     return templates.get_template("workspace.html").render(**data)
 
 

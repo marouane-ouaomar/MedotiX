@@ -1,19 +1,30 @@
+{% from "ui.html" import logo,icon,tag %}
 {% macro command(action,label,target='',rev=version) %}
-<button data-command="{{action}}" data-target="{{target}}" data-rev="{{rev}}" class="{{'primary' if action in ['approve','accept','plan','review']}}">{{label}}</button>
+<button data-command="{{action}}" data-target="{{target}}" data-rev="{{rev}}" class="{{'primary' if action in ['approve','accept','plan','review','authorize','deliver','dispatch','ship','receive','complete'] else 'subtle'}}">{{label}}</button>
 {% endmacro %}
-<aside><img class="logo" src="/static/brand/MedotiX-Signature.svg" alt="MedotiX"><small>Workspace</small>
-<nav>{% for key,link in links.items() %}<button data-view="{{key}}" {% if key==section %}aria-current="page"{% endif %}><img src="/static/brand/{{link.1}}.svg" alt="">{{link.0}}</button>{% endfor %}</nav>
-<button id="logout">Sign out</button></aside>
-<main class="desk"><header><button id="menu" aria-label="Toggle navigation">☰</button><small>{{site}} &nbsp; / &nbsp; {{role}}</small><button id="refresh">↻ Refresh</button></header>
-<div class="row"><h1 tabindex="-1">{{title}}</h1>{% if role=='admin' and section in ['overview','requests'] %}{{command('plan','Run allocation')}}{% endif %}</div>
-<p>Synthetic data · {{clock}} · Revision {{version}}</p>
-{% if section=='account' %}<article class="glass"><h2>{{site}}</h2><p id="email"></p><p>{{role|title}} access · Use the sign in screen to reset your password.</p><button id="compact">Toggle compact tables</button></article>
+<aside>
+{{logo()}}
+<div class="identity"><span class="stamp">{{icon('housing' if role=='hospital' else 'Account')}}</span><div>{{site}}<small>{{role|title}} · Demo</small></div></div>
+<nav>{% for key,link in links.items() %}<button data-view="{{key}}" {% if key==section %}aria-current="page"{% endif %}>{{icon('Map' if key=='map' else link.0)}}{{link.0}}{% if key=='orders' and order_count %}<b>{{order_count}}</b>{% endif %}</button>{% endfor %}</nav>
+<button id="logout">{{icon('out')}} Sign out</button></aside>
+<main class="desk {{'mapped' if section=='map'}}">
+<header class="bar"><button id="menu" aria-label="Toggle navigation">☰</button><span>{{site}}</span>{{tag()}}<button title="Refresh" aria-label="Refresh" id="refresh">{{icon('refresh')}}</button></header>
+{% if section=='map' %}{% include "network.html" %}
+{% else %}
+<div class="content">
+<div class="heading"><h1 tabindex="-1">{{title}}</h1>
+{% if role=='admin' and section in ['overview','requests'] %}{{command('plan','Run allocation')}}
+{% elif role=='hospital' and section in ['overview','inventory'] %}<button class="primary" data-view="orders" data-pick="D">Request supplies {{icon('arrow')}}</button>
+{% elif role=='distribution' and section=='overview' %}<button data-view="orders" class="primary">Supply requests {{icon('arrow')}}</button>{% endif %}
+</div>
+{% if section=='account' %}<article class="panel"><h2>{{site}}</h2><p id="email"></p><p>{{role|title}} access</p><p class="muted">Use Reset password on the sign in screen to change your password.</p></article>
 {% elif section=='activity' %}
-<article class="glass">{% for event in history %}<p>{{event.stamp|when}} · {{event.role|title}} · {{event.action|title}} {{event.ids|join(', ')}}</p>{% else %}No updates yet.{% endfor %}</article>
+<article class="panel">{% for event in history %}<div class="event"><b>{{labels.get(event.action,event.action|title)}}</b> {{event.ids|join(', ')}}<small>{{event.role|title}} · {{event.stamp|when}}</small></div>{% else %}<p>No updates yet.</p>{% endfor %}</article>
 {% elif section=='simulate' %}{% include 'simulation.html' %}
+{% elif section=='orders' %}{% include 'orders.html' %}
 {% else %}
 {% if role=='patient' %}{% include 'preferences.html' %}
 {% else %}{% include 'operations.html' %}{% endif %}
 {% if section in ['overview','requests'] %}{% include 'queue.html' %}{% endif %}
 {% endif %}
-<footer>Fictional network · Operational demo only · No clinical decisions or physical orders</footer></main>
+<footer>Simulation only · {{clock}} · Revision {{version}}</footer></div>{% endif %}</main>

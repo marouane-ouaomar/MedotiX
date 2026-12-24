@@ -11,8 +11,6 @@ from scipy.optimize import Bounds, LinearConstraint, milp
 from scipy.sparse import coo_matrix
 
 from medotix.domain import (
-    MAX_FREIGHT_KM,
-    POINTS,
     SERVICES,
     ZONES,
     Board,
@@ -22,6 +20,11 @@ from medotix.domain import (
     day_after,
 )
 from medotix.forecast import pressures
+from medotix.locations import MAX_FREIGHT_KM, POINTS
+
+# Preserve the original experiment grid for reproducible comparisons.
+LAB_POINTS = {"A": (2, 2), "B": (8, 4), "C": (14, 1), "D": (5, 9), "E": (10, 10)}
+LAB_ZONES = {"West": (0, 1), "Central": (6, 2), "East": (12, 4)}
 
 
 def feasible(
@@ -50,17 +53,18 @@ def feasible(
         return None, "Insufficient lead time"
     if case.accessible and slot.site == "C":
         return None, "Step free access unavailable"
-    travel = round(dist(ZONES[case.zone], POINTS[slot.site]), 2)
+    zones, points = (LAB_ZONES, LAB_POINTS) if board.benchmark else (ZONES, POINTS)
+    travel = round(dist(zones[case.zone], points[slot.site]), 2)
     if travel > case.radius:
         return None, "Beyond travel limit"
     if not slot.free:
         return None, "No remaining capacity"
     _, qty, depot = SERVICES[case.service]
     stock = board.stocks[depot]
-    freight = round(dist(POINTS[depot], POINTS[slot.site]), 2)
+    freight = round(dist(points[depot], points[slot.site]), 2)
     if (
         slot.site not in stock.destinations
-        or freight > MAX_FREIGHT_KM
+        or freight > (13 if board.benchmark else MAX_FREIGHT_KM)
         or not stock.enabled
     ):
         return None, "Supply route unavailable"

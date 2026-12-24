@@ -1,8 +1,34 @@
 import {initializeApp} from './vendor/firebase-app.js'
+import {mountMap} from './map.js?v=3'
 import {getAuth,connectAuthEmulator,onAuthStateChanged,signOut,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,setPersistence,browserSessionPersistence} from './vendor/firebase-auth.js'
 
 const $=selector=>document.querySelector(selector)
-const dialog=$('dialog'), login=$('#login'), desk=$('#private'), notice=$('#notice')
+const dialog=$('#access'), login=$('#login'), desk=$('#private'), notice=$('#notice')
+mountMap($('#public'))
+let closeMap,pick
+$('#about .close').onclick=()=>$('#about').close()
+$('a[href="#about"]').onclick=e=>{e.preventDefault();$('#about').showModal()}
+function updateSource(){
+  const source=$('#order select')?.selectedOptions[0]
+  if(!source)return
+  const free=+source.dataset.free
+  $('#available').textContent=free+' units available above reserve'
+  $('#order input').max=Math.min(free,500)
+  $('#order button').disabled=!free
+}
+desk.onchange=e=>{
+ if(e.target.matches('#order select'))updateSource()
+ if(e.target.id==='order-filter'){
+  const value=e.target.value
+  desk.querySelectorAll('.order').forEach(row=>row.hidden=value!=='All'&&row.dataset.status!==value)
+  $('.order-empty').hidden=!!desk.querySelector('.order:not([hidden])')
+ }
+ if(e.target.name==='service'){
+   const c=$('#preferences option[value="C"]')
+   c.disabled=e.target.value==='Day care'
+   if(c.disabled&&c.selected)$('#preferences select[name=origin]').value='A'
+ }
+}
 const data=form=>Object.fromEntries(new FormData(form))
 let params=new URLSearchParams(), busy=false, timer, auth
 function say(message){
@@ -11,7 +37,8 @@ function say(message){
   timer=setTimeout(()=>notice.textContent='',6000)
 }
 function access(mode){
-  $('dialog p[role]').textContent=''
+  $('#about').close()
+  $('#access p[role]').textContent=''
   $('#authTitle').textContent=login.querySelector('button').textContent=mode
   const reset=mode==='Reset password', password=login.elements.password
   password.disabled=password.parentElement.hidden=reset
@@ -22,7 +49,7 @@ function access(mode){
 dialog.querySelector('.close').onclick=()=>dialog.close()
 login.onsubmit=async e=>{
   e.preventDefault()
-  const {email,password}=data(login), msg=$('dialog p[role]'), mode=$('#authTitle').textContent
+  const {email,password}=data(login), msg=$('#access p[role]'), mode=$('#authTitle').textContent
   msg.textContent='Connecting…'
   try{
     if(mode==='Reset password'){
@@ -49,10 +76,20 @@ async function show(){
   const user=auth.currentUser
   const html=await (await api('/workspace?'+params)).text()
   if(user!==auth.currentUser)return
+  closeMap?.()
   desk.innerHTML=html
+  closeMap=mountMap(desk)
+  if($('#order')){
+    if(pick){
+      $('#new-order').open=true
+      if($('#order option[value="'+pick+'"]'))$('#order select').value=pick
+    }
+    updateSource()
+  }
+  pick=null
   if($('#email'))$('#email').textContent=user.email
   desk.classList.remove('open')
-  $('.desk h1').focus({preventScroll:true})
+  desk.querySelector('h1').focus({preventScroll:true})
   scrollTo(0,0)
 }
 async function work(task){
@@ -64,16 +101,23 @@ async function work(task){
   finally{busy=false}
 }
 async function save(action,d,extra={}){
-  if(!confirm('Confirm this change in the synthetic network?'))return
+  const prompts={
+    advance:'Open seven days from tomorrow and close unused past windows? Existing requests retain their dates.',
+    replace_lot:'Replace this simulated lot with the same quantity and reservations, expiring in 14 days?',
+    order:'Send this request to the supplier?',ship:'Dispatch these units and deduct them from stock?',
+    authorize:'Reserve these units?',deliver:'Confirm this delivery?',withdraw:'Cancel this request?',
+    refuse:'Decline this order?',plan:'Generate appointment offers?',cancel:'Cancel this appointment?',
+    reschedule:'Replace this appointment?'
+  }
+  if(action!=='simulate'&&!confirm(prompts[action]||'Save this simulated change?'))return
   await work(async()=>{
     await api('/command',{action,revision:Number(d.rev||0),target:d.target||'',key:crypto.randomUUID(),...extra})
+    if(action==='order')params=new URLSearchParams({section:'orders'})
     await show()
     setTimeout(()=>say('Saved to the network.'),10)
   })
 }
 document.addEventListener('click',async e=>{
-  const site=e.target.closest('.graph a')
-  if(site)$(site.getAttribute('href')).open=true
   const b=e.target.closest('button')
   if(!b||busy)return
   const d=b.dataset
@@ -81,7 +125,7 @@ document.addEventListener('click',async e=>{
   if(b.id==='logout')return signOut(auth)
   if(b.id==='menu')return desk.classList.toggle('open')
   if(b.id==='compact')return desk.classList.toggle('compact')
-  if(d.view)params=new URLSearchParams({section:d.view})
+  if(d.view){pick=d.pick;params=new URLSearchParams({section:d.view})}
   if(d.page)params.set('page',d.page)
   if(d.view||d.page||b.id==='refresh')return work(show)
   if(d.file)return work(async()=>{
@@ -97,6 +141,7 @@ document.addEventListener('click',async e=>{
     return save('reschedule',d,{preference:{chosen:d.choice,service,zone,radius,accessible,origin,period,earliest,latest:earliest}})
   }
   if(d.command==='reschedule'){
+    if($('#request').hidden)return say('Ask the administrator to extend the calendar first.')
     $('#request').open=true
     Object.assign($('#preferences').dataset,{target:d.target,rev:d.rev})
     $('#preferences button').textContent='Replace request '+d.target
@@ -107,6 +152,7 @@ document.addEventListener('click',async e=>{
 desk.onsubmit=e=>{
   e.preventDefault()
   const form=e.target, d=form.dataset, values=data(form)
+  if(form.id==='order')return save('order',{rev:d.rev,target:values.depot},{amount:Number(values.amount)})
   if(form.id==='preferences')return save(d.target?'reschedule':'create',d,{preference:values})
   if(form.id==='scenario')return save('simulate',d,{scenario:values})
   if(d.action)return save(d.action,d,{amount:values.amount})
@@ -122,6 +168,7 @@ try{
     dialog.close()
     $('#public').hidden=!!user
     desk.hidden=!user
+    closeMap?.()
     desk.replaceChildren()
     params=new URLSearchParams()
     if(user){

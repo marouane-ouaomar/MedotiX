@@ -6,21 +6,14 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
-SITES = {
-    "A": "Atlas Hospital",
-    "B": "Bay Hospital",
-    "C": "Cedar Clinic",
-    "D": "Central Depot",
-    "E": "Estuary Blood Centre",
-}
-MAX_FREIGHT_KM = 13
-ZONES = {"West": (0, 1), "Central": (6, 2), "East": (12, 4)}
-POINTS = {"A": (2, 2), "B": (8, 4), "C": (14, 1), "D": (5, 9), "E": (10, 10)}
+from medotix.locations import HOSPITALS as HOSPITALS
+from medotix.locations import SITES as SITES
+from medotix.locations import ZONES as ZONES
+
 SERVICES = {"Imaging": ("Kit", 2, "D"), "Day care": ("Blood pack", 1, "E")}
-HOSPITALS = ("A", "B", "C")
 Service = Literal["Imaging", "Day care"]
 Zone = Literal["West", "Central", "East"]
-Hospital = Literal["A", "B", "C"]
+Hospital = Literal["A", "B", "C", "F", "G", "H", "I", "J"]
 
 
 def now() -> datetime:
@@ -178,6 +171,18 @@ class Case(Preference):
         return self.proposal.choice.slot.split(".")[0] if self.proposal else self.origin
 
 
+class SupplyOrder(Record):
+    id: str
+    hospital: Hospital
+    depot: Literal["D", "E"]
+    units: int = Field(ge=1, le=500)
+    created: str
+    status: Literal[
+        "Pending", "Approved", "Declined", "Cancelled", "Dispatched", "Received"
+    ] = "Pending"
+    revision: int = 0
+
+
 class Board(Record):
     schema_version: Literal[1] = 1
     first: str
@@ -187,6 +192,8 @@ class Board(Record):
     cases: dict[str, Case] = Field(default_factory=dict, max_length=60)
     plan: dict = {}
     experiment: dict = {}
+    orders: dict[str, SupplyOrder] = Field(default_factory=dict, max_length=120)
+    benchmark: bool = False
 
     @model_validator(mode="after")
     def validate_links(self):
@@ -200,6 +207,14 @@ class Board(Record):
         commitments: set[tuple[str, str, str]] = set()
         reservations = {k: 0 for k in self.slots}
         held = {k: 0 for k in self.stocks}
+        for ref, order in self.orders.items():
+            if (
+                ref != order.id
+                or order.hospital not in self.stocks[order.depot].destinations
+            ):
+                raise ValueError("Invalid supply request")
+            if order.status == "Approved":
+                held[order.depot] += order.units
         for key, c in self.cases.items():
             if c.id != key:
                 raise ValueError("Request reference mismatch")
@@ -245,16 +260,16 @@ class Board(Record):
         return self
 
 
-def calendar(first: str, days: int = 7) -> Board:
+def calendar(first: str, days: int = 7, *, benchmark: bool = False) -> Board:
     slots = {}
     for d in range(days):
-        for site in HOSPITALS:
+        for site in HOSPITALS[:3] if benchmark else HOSPITALS:
             for service in SERVICES:
                 if service == "Day care" and site == "C":
                     continue
                 for period in ("Morning", "Afternoon"):
                     capacity = (
-                        {"A": 1, "B": 5, "C": 2}[site] if service == "Imaging" else 2
+                        {"A": 1, "B": 5}.get(site, 2) if service == "Imaging" else 2
                     )
                     s = Slot(
                         site=site,
@@ -265,6 +280,7 @@ def calendar(first: str, days: int = 7) -> Board:
                     )
                     slots[s.key] = s
     return Board(
+        benchmark=benchmark,
         first=first,
         slots=slots,
         stocks={
@@ -273,14 +289,16 @@ def calendar(first: str, days: int = 7) -> Board:
                 units=138,
                 floor=8,
                 expiry=day_after(first, days + 2),
-                destinations=list(HOSPITALS),
+                destinations=list(HOSPITALS[:3] if benchmark else HOSPITALS),
             ),
             "E": Stock(
                 site="E",
                 units=26,
                 floor=2,
                 expiry=day_after(first, 3),
-                destinations=["A", "B"],
+                destinations=["A", "B"]
+                if benchmark
+                else [k for k in HOSPITALS if k != "C"],
             ),
         },
     )

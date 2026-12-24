@@ -23,6 +23,9 @@ def runtime_files(root: Path):
             "vendor/firebase-auth.js",
             "app.js",
             "app.css",
+            "nyc.webp",
+            "map.js",
+            "mark.svg",
         )
     )
     sources.extend(

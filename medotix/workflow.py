@@ -7,8 +7,21 @@ from uuid import UUID
 from pydantic import Field, model_validator
 
 from medotix.allocation import evidence, feasible, solve
-from medotix.domain import Board, Case, Member, Preference, Proposal, Record, Role, now
+from medotix.domain import (
+    Board,
+    Case,
+    Member,
+    Preference,
+    Proposal,
+    Record,
+    Role,
+    SupplyOrder,
+    calendar,
+    day_after,
+    now,
+)
 from medotix.impact import DecisionReview
+from medotix.locations import HOSPITALS, MAX_FREIGHT_KM, freight
 from medotix.simulation import Scenario, compare
 
 
@@ -38,6 +51,14 @@ class Command(Record):
         "expire",
         "capacity",
         "supply",
+        "order",
+        "authorize",
+        "refuse",
+        "withdraw",
+        "ship",
+        "deliver",
+        "advance",
+        "replace_lot",
     ]
     key: UUID
     target: str = Field("", max_length=80)
@@ -127,7 +148,9 @@ def candidate(case: Case) -> Case:
     """The synthetic catalogue is the broadest scope staff can approve."""
     return case.model_copy(
         update={
-            "eligible": ["A", "B"] if case.service == "Day care" else ["A", "B", "C"],
+            "eligible": [
+                k for k in HOSPITALS if not (k == "C" and case.service == "Day care")
+            ],
             "state": "Waitlisted",
         }
     )
@@ -145,7 +168,7 @@ def new_case(b: Board, member: Member, cmd: Command) -> Case:
     )
     ensure(
         pref.service != "Day care" or pref.origin != "C",
-        "Cedar Clinic does not offer day care.",
+        "Metropolitan offers imaging only in this demo.",
     )
     ensure(
         len(b.cases) < 60,
@@ -310,7 +333,107 @@ def transition(b: Board, m: Member, c: Case, cmd: Command) -> list[Case]:
     return [c]
 
 
+def order_actions(order: SupplyOrder, m: Member) -> list[str]:
+    if m.role == Role.hospital and m.org == order.hospital:
+        return {
+            "Pending": ["withdraw"],
+            "Approved": ["withdraw"],
+            "Dispatched": ["deliver"],
+        }.get(order.status, [])
+    if m.role == Role.distribution and m.org == order.depot:
+        return {"Pending": ["authorize", "refuse"], "Approved": ["ship", "refuse"]}.get(
+            order.status, []
+        )
+    return []
+
+
+def restock(b: Board, m: Member, cmd: Command) -> SupplyOrder:
+    if cmd.action == "order":
+        require(m.role == Role.hospital and cmd.target in b.stocks)
+        ensure(cmd.revision == b.version)
+        ensure(1 <= cmd.amount <= 500, "Choose 1 to 500 units.")
+        ensure(len(b.orders) < 120, "Demo supply order limit reached.")
+        order = SupplyOrder(
+            id="SO" + cmd.key.hex[:8].upper(),
+            hospital=m.org,
+            depot=cmd.target,
+            units=cmd.amount,
+            created=now().isoformat(),
+        )
+        ensure(order.id not in b.orders)
+    else:
+        existing = b.orders.get(cmd.target)
+        if not existing:
+            raise Forbidden("Order unavailable.")
+        order = existing
+        require(cmd.action in order_actions(order, m))
+        ensure(order.revision == cmd.revision)
+    stock = b.stocks[order.depot]
+    if cmd.action in ("order", "authorize", "ship"):
+        ensure(
+            stock.enabled
+            and order.hospital in stock.destinations
+            and freight(order.depot, order.hospital) <= MAX_FREIGHT_KM,
+            "Route unavailable.",
+        )
+        ensure(stock.expiry >= now().date().isoformat(), "This lot has expired.")
+        if cmd.action != "ship":
+            ensure(
+                order.units <= stock.free,
+                "Not enough units above the protected reserve.",
+            )
+    if cmd.action == "order":
+        b.orders[order.id] = order
+        return order
+    if order.status == "Approved":
+        stock.held -= order.units
+    if cmd.action == "authorize":
+        stock.held += order.units
+    if cmd.action == "ship":
+        stock.units -= order.units
+    match cmd.action:
+        case "authorize":
+            order.status = "Approved"
+        case "refuse":
+            order.status = "Declined"
+        case "withdraw":
+            order.status = "Cancelled"
+        case "ship":
+            order.status = "Dispatched"
+        case "deliver":
+            order.status = "Received"
+    order.revision += 1
+    return order
+
+
 def apply(b: Board, m: Member, cmd: Command) -> list[Case]:
+    if cmd.action == "advance":
+        require(m.role == Role.admin)
+        tomorrow = day_after(now().date().isoformat(), 1)
+        ensure(cmd.revision == b.version and b.first < tomorrow)
+        # Keep proposal history and existing future capacity, including staff edits.
+        referenced = {c.proposal.choice.slot for c in b.cases.values() if c.proposal}
+        future = calendar(tomorrow)
+        future.slots.update(
+            {
+                k: s
+                for k, s in b.slots.items()
+                if k in referenced or s.day >= tomorrow or s.booked or s.used
+            }
+        )
+        b.slots = future.slots
+        b.first = tomorrow
+        return []
+    if cmd.action == "replace_lot":
+        require(m.role == Role.distribution and cmd.target == m.org)
+        lot = b.stocks[m.org]
+        today = now().date().isoformat()
+        ensure(cmd.revision == b.version and lot.expiry < day_after(today, 7))
+        lot.expiry = day_after(today, 14)
+        return []
+    if cmd.action in ("order", "authorize", "refuse", "withdraw", "ship", "deliver"):
+        restock(b, m, cmd)
+        return []
     if cmd.action == "create":
         return [new_case(b, m, cmd)]
     if cmd.action in ("plan", "simulate"):

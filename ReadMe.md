@@ -1,6 +1,4 @@
-<img src="medotix/static/brand/MedotiX-Signature.svg" width="275" alt="MedotiX">
-
-# Healthcare, in sync.
+# MedotiX · New York care network
 
 An earlier appointment is only useful if the receiving hospital has the time and supplies to deliver it. MedotiX coordinates scheduled visits, facility capacity and medical supplies in one fictional healthcare network.
 
@@ -13,11 +11,19 @@ The demo runs on FastAPI Cloud Hobby with Firebase Spark. The first request may 
 
 [Setup and deployment](Deployement.md) · [Python report](PYTHON_MODULE_REPORT.md) · [Demo script](HACKATHON_SUBMISSION.md) · [Verification](IMPLEMENTATION_REPORT.md)
 
-![MedotiX Control Tower running locally](docs/tower.png)
+![Interactive New York network map](docs/landing.png)
+
+## Explore the map and request supplies
+
+Search eight New York hospitals and follow 15 simulated links to two supply hubs. Select Woodhull, then the Queens Supply Depot. Hospital staff can request imaging kits directly, track approval and confirm receipt. Approved orders and appointments draw from the same inventory.
+
+[Classroom walkthrough](docs/Demo.md) · [Geography and attribution](docs/Design.md)
+
+The hospitals and locations are real. The hubs, routes, staffing, service availability and records are fictional. No hospital affiliation is implied.
 
 ## One request, three decisions
 
-Atlas Hospital expects more imaging visits than it can handle. Bay Hospital has space. Each visit requires two fictional kits held at Central Depot. Can the network offer a visit without overcommitting either the room or the depot?
+Bellevue expects more imaging visits than it can handle. Elmhurst has space. Each visit requires two fictional kits held at Queens Supply Depot. Can the network offer a visit without overcommitting either the room or the depot?
 
 * **Patients** choose a service, date range, area, travel limit and access needs. They can request a different time, decline or accept an offer and see which approvals remain.
 * **Hospitals** review eligibility and staff priority, manage windows, evaluate referrals and record receipt and completion.
@@ -28,7 +34,7 @@ The final approval triggers a Firestore transaction. A stale decision cannot ove
 
 ## What the experiment found
 
-Five simulated days, seed 26. Both strategies saw the same synthetic requests and withdrawals.
+The original three hospital benchmark uses five simulated days and seed 26. Both strategies saw the same synthetic requests and withdrawals.
 
 | Measure | Local scheduling | MedotiX |
 | --- | ---: | ---: |
@@ -48,7 +54,9 @@ The extra visits required more simulated transport. Expiry did not improve. Open
 
 Python handles authorization, state changes, forecasting, optimization, simulation and rendering. FastAPI serves Jinja pages and protected fragments from one origin. The modular Firebase SDK handles authentication. The server verifies tokens, checks memberships and owns all Firestore access.
 
-Pandas and NumPy prepare five daily series. Scikit learn Ridge competes with a weekly baseline on chronological data. SciPy solves a sparse binary allocation problem. An event simulator compares the plan with priority ordered local queues. The engine also runs without a browser.
+Pandas and NumPy prepare 15 daily series. Scikit learn Ridge competes with a weekly baseline on chronological data. SciPy solves a sparse binary allocation problem. An event simulator compares the plan with priority ordered local queues. The engine also runs without a browser.
+
+![Control Tower](docs/tower.png)
 
 ## Run locally
 

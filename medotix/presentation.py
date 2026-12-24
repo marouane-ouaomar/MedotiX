@@ -17,8 +17,9 @@ from medotix.domain import (
     now,
 )
 from medotix.forecast import load, outlook, pressures
+from medotix.locations import FACILITIES, HOSPITALS, freight
 from medotix.network import diagram
-from medotix.workflow import actions, candidate, require, visible
+from medotix.workflow import actions, candidate, order_actions, require, visible
 
 TITLES = {
     "admin": "Control Tower",
@@ -35,12 +36,14 @@ SECTIONS = {
     "simulate": ("Simulation", "Distribution"),
     "activity": ("Notifications", "Notifications"),
     "account": ("Account", "Patients"),
+    "map": ("Network map", "Map"),
+    "orders": ("Supplies", "Orders"),
 }
 ROUTES = {
-    "admin": "overview requests capacity inventory forecast simulate activity account",
-    "hospital": "overview requests capacity inventory forecast activity account",
-    "distribution": "overview requests inventory forecast activity account",
-    "patient": "overview requests activity account",
+    "admin": "overview map requests orders capacity inventory forecast simulate activity account",
+    "hospital": "overview map requests orders capacity inventory forecast activity account",
+    "distribution": "overview map orders requests inventory forecast activity account",
+    "patient": "overview map requests activity account",
 }
 LABELS = {
     "review": "Approve eligibility",
@@ -54,6 +57,14 @@ LABELS = {
     "receive": "Record receipt",
     "complete": "Complete visit",
     "reschedule": "Reschedule",
+    "order": "Request supplies",
+    "authorize": "Approve",
+    "refuse": "Decline",
+    "withdraw": "Cancel request",
+    "ship": "Dispatch",
+    "deliver": "Confirm receipt",
+    "advance": "Extend calendar",
+    "replace_lot": "Replace demo lot",
 }
 
 
@@ -75,6 +86,7 @@ def summarize_case(c: Case, m: Member, b: Board, pressure: dict) -> dict:
         title=SERVICES[c.service][0] if distribution else c.service,
         quantity=SERVICES[c.service][1],
         note=c.note,
+        past=c.latest < now().date() and c.state in ("Requested", "Waitlisted"),
     )
     if not distribution:
         data.update(
@@ -158,13 +170,22 @@ def supply_summary(b: Board, m: Member, rows: list[dict]) -> list[dict]:
             for r in matching
             if r["day"] <= lot.expiry and r["site"] in lot.destinations
         )
-        usable = min(before, lot.free)
+        today = now().date().isoformat()
+        available = lot.free if lot.expiry >= today else 0
+        usable = min(before, available)
         pending = sum(
             qty
             for c in b.cases.values()
             if visible(c, m)
             and c.service == service
             and c.state in ("Offered", "Accepted")
+        )
+        pending += sum(
+            o.units
+            for o in b.orders.values()
+            if o.depot == depot
+            and o.status == "Pending"
+            and (m.role != Role.hospital or m.org == o.hospital)
         )
         results.append(
             dict(
@@ -173,13 +194,14 @@ def supply_summary(b: Board, m: Member, rows: list[dict]) -> list[dict]:
                 id=depot,
                 held=lot.held,
                 units=lot.units,
-                free=lot.free,
+                free=available,
+                renew=lot.expiry < day_after(today, 7),
                 floor=lot.floor,
                 expiry=readable(lot.expiry),
                 pending=pending,
                 demand=demand,
                 shortage=demand - usable,
-                surplus=lot.free - usable,
+                surplus=available - usable,
                 risk=lot.expiry <= max(r["day"] for r in rows),
                 destinations=[SITES[k] for k in lot.destinations],
             )
@@ -258,7 +280,9 @@ def workspace(
     context: dict = dict(
         role=m.role,
         org=m.org,
-        site=SITES.get(m.org, "Meridian network"),
+        site=SITES.get(m.org, "New York City"),
+        facilities=FACILITIES,
+        hospitals=HOSPITALS,
         title=TITLES[m.role] if section == "overview" else links[section][0],
         section=section,
         links=links,
@@ -276,9 +300,47 @@ def workspace(
         status=status,
         days=days,
         first=max(b.first, day_after(today, 1)),
+        advance=b.first <= today,
         last=max(s.day for s in b.slots.values()),
     )
+    if section == "map":
+        context["diagram"] = diagram(b, m)
     if m.role == Role.patient:
+        return context
+    orders = [
+        o
+        for o in b.orders.values()
+        if m.role == Role.admin or m.org in (o.depot, o.hospital)
+    ]
+    orders.sort(key=lambda o: o.created, reverse=True)
+    context["orders"] = [
+        dict(
+            order=o,
+            actions=order_actions(o, m),
+            km=freight(o.depot, o.hospital),
+            available=b.stocks[o.depot].free,
+            expired=b.stocks[o.depot].expiry < today,
+        )
+        for o in orders
+    ]
+    context["order_count"] = sum(
+        bool(x["actions"])
+        and x["order"].status in ("Pending", "Approved", "Dispatched")
+        and x["actions"] != ["withdraw"]
+        for x in context["orders"]
+    )
+    context["sources"] = [
+        dict(
+            key=k,
+            name=SITES[k],
+            item="Imaging kits" if k == "D" else "Blood packs",
+            free=v.free if v.expiry >= today else 0,
+            expired=v.expiry < today,
+        )
+        for k, v in b.stocks.items()
+        if m.org in v.destinations and v.enabled
+    ]
+    if section in ("map", "orders"):
         return context
     rows = outlook(b, days)
     if m.role == Role.hospital:
@@ -307,18 +369,19 @@ def workspace(
                     1
                     for c in cases
                     if c.proposal and c.proposal.shipment == "Dispatched"
-                ),
+                )
+                + sum(o.status == "Dispatched" for o in orders),
             ),
         ]
     if m.role == Role.hospital:
         context["windows"] = sorted(
-            [s for s in b.slots.values() if s.site == m.org],
+            [s for s in b.slots.values() if s.site == m.org and s.day >= b.first],
             key=lambda s: (s.day, s.service, s.period),
         )
     if m.role == Role.admin:
         context.update(
             nodes=nodes(b, rows),
-            diagram=diagram(b),
+            diagram=diagram(b, m),
             plan=b.plan,
             experiment=b.experiment,
             movements=[

@@ -10,7 +10,8 @@ with sync_playwright() as engine:
     page.goto("http://127.0.0.1:8076")
     page.wait_for_load_state("networkidle")
     email = uuid4().hex + "@example.test"
-    page.locator(".hero .primary").press("Enter")
+    page.locator("header button").first.click()
+    page.locator('#access [data-login="Create patient account"]').click()
     page.fill("[name=email]", email)
     page.fill("[name=password]", uuid4().hex)
     page.locator("#login button").press("Enter")

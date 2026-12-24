@@ -23,6 +23,8 @@ The forecast command generates history and writes compact model coefficients and
 
 | Module | Responsibility |
 | --- | --- |
+| locations | Geographic projection, directory and freight distances |
+| components and operations | Escaped server rendering of queues, stock checks and grouped capacity inputs |
 | domain | Pydantic records, shared policy constants and ledger invariants |
 | forecast | History, integrity checks, model selection, prediction and capacity risks |
 | allocation | Feasible edges, local queues, sparse constraints and solution verification |
@@ -39,9 +41,9 @@ A command describes a requested change. The server determines who is acting. Inv
 
 ## Synthetic data
 
-The generator uses NumPy seed 26, five site and service pairs and 364 consecutive days beginning 6 January 2025. A Poisson count has an imaging base of five, three or two by site, or two for day care. Weekly cosine variation has amplitude 1.4. A known two day referral event adds eight expected imaging requests at Atlas every 28 days. The Poisson mean has a lower bound of 0.3. The first two projection days coincide with another event. This is synthetic calendar knowledge, not detection of an unexpected emergency.
+The generator uses NumPy seed 26, 15 site and service pairs and 364 consecutive days beginning 6 January 2025. A Poisson count has an imaging base from two to five by site, or two for day care. Weekly cosine variation has amplitude 1.4. A known two day referral event adds eight expected imaging requests at Bellevue every 28 days. The Poisson mean has a lower bound of 0.3. The first two projection days coincide with another event. This is synthetic calendar knowledge, not detection of an unexpected emergency.
 
-The service catalogue fixes two kits per imaging visit and one abstract blood pack per day care visit. Historical usage follows the same rule. Pandas rejects missing and duplicate observations, unknown coverage, invalid counts, inconsistent usage and calendar gaps before ordering each series. There are 1820 observations. The scenario calendar maps the next generated sequence to the seeded week rather than learning from private accounts or actual dates.
+The service catalogue fixes two kits per imaging visit and one abstract blood pack per day care visit. Historical usage follows the same rule. Pandas rejects missing and duplicate observations, unknown coverage, invalid counts, inconsistent usage and calendar gaps before ordering each series. There are 5460 observations. The scenario calendar maps the next generated sequence to the seeded week rather than learning from private accounts or actual dates.
 
 ## Forecast evaluation
 
@@ -49,17 +51,17 @@ Features are weekly sine and cosine, the known campaign, observations one and se
 
 | Series | Weekly MAE | Weekly RMSE | Ridge MAE | Ridge RMSE | Selected on validation |
 | --- | ---: | ---: | ---: | ---: | --- |
-| Atlas day care | 1.554 | 2.142 | 1.151 | 1.548 | Ridge |
-| Atlas imaging | 3.768 | 5.286 | 2.050 | 2.608 | Ridge |
-| Bay day care | 1.054 | 1.470 | 0.890 | 1.145 | Ridge |
-| Bay imaging | 1.768 | 2.280 | 1.163 | 1.554 | Weekly |
-| Cedar imaging | 1.464 | 1.955 | 0.980 | 1.253 | Ridge |
+| Bellevue day care | 1.554 | 2.142 | 1.151 | 1.548 | Ridge |
+| Bellevue imaging | 3.768 | 5.286 | 2.050 | 2.608 | Ridge |
+| Elmhurst day care | 1.054 | 1.470 | 0.890 | 1.145 | Ridge |
+| Elmhurst imaging | 1.768 | 2.280 | 1.163 | 1.554 | Weekly |
+| Metropolitan imaging | 1.464 | 1.955 | 0.980 | 1.253 | Ridge |
 
-Bay imaging illustrates why the test set must remain separate. Ridge performed better on that final interval, but validation selected the weekly baseline. Switching afterward would bias the report. After scoring, all history is available for a final fit. Future projections feed predictions back as lag inputs. The chart uses the 90th percentile of absolute daily errors as a descriptive band. It is not a calibrated interval for the recursive horizon. [Model artifact](medotix/forecast.json).
+Elmhurst imaging illustrates why the test set must remain separate. Ridge performed better on that final interval, but validation selected the weekly baseline. Switching afterward would bias the report. After scoring, all history is available for a final fit. Future projections feed predictions back as lag inputs. The chart uses the 90th percentile of absolute daily errors as a descriptive band. It is not a calibrated interval for the recursive horizon. [Model artifact](medotix/forecast.json).
 
 ## Assignment problem
 
-Each binary variable represents one eligible request assigned to a service window and its required supplier. Eligibility comes from staff and the demo catalogue. We remove edges outside the date, period, site, access and travel limits. A shipment requires one calendar day, an enabled authorized connection of at most 13 synthetic km, a valid expiry date and sufficient stock above reserve. A ceiling of 12 km had excluded Cedar at 12.04 km. A regression test exposed that inconsistency. The final graph and both strategies share the 13 km assumption.
+Each binary variable represents one eligible request assigned to a service window and its required supplier. Eligibility comes from staff and the demo catalogue. We remove edges outside the date, period, site, access and travel limits. A shipment requires one calendar day, an enabled authorized connection of at most 16 km in the New York demo, a valid expiry date and sufficient stock above reserve. The separate three hospital benchmark preserves its original grid and a 13 km limit for both strategies.
 
 Each request has at most one edge. An owner cannot occupy two places in the same period. Slot totals cannot exceed remaining capacity. Weighted stock totals cannot exceed free quantities. Direct Euclidean coordinates are illustrative. There is one authorized supplier per resource class. The model selects a feasible destination and supply combination, without optimizing truck consolidation.
 
@@ -81,7 +83,7 @@ Waiting is one day for a next day visit. Open cases accrue time through the day 
 | --- | ---: | ---: | --- | --- | --- |
 | Seed 26 | 43 of 69 | 64 of 69 | 2.159 and 1.130 | 5 and 1 | 347.75 and 476.39 |
 | Seed 41 | 41 of 77 | 66 of 77 | 2.481 and 1.429 | 6 and 2 | 333.77 and 485.73 |
-| Double demand, Atlas outage, both suppliers blocked | 0 of 134 | 0 of 134 | 4.269 and 4.269 | 6 and 6 | 0 and 0 |
+| Double demand, Bellevue outage, both suppliers blocked | 0 of 134 | 0 of 134 | 4.269 and 4.269 | 6 and 6 | 0 and 0 |
 
 The standard experiment left 77 and 56 places unused, 50 and 8 supply units unmet and 12 units expired in both runs. Local runtime was 0.015 seconds and joint runtime 0.157 seconds in the recorded run. All five coordinated daily solves reported optimal status. All stress days reported no feasible routes. [Standard](docs/results/standard.json) · [Repeat](docs/results/repeat.json) · [Stress](docs/results/stress.json).
 
@@ -97,8 +99,8 @@ The small East sample precludes a fairness conclusion. Two seeds and a stress ca
 
 Auth supplies a verified UID. The server loads membership from the Meridian network and defaults unprovisioned users to patient access. The browser has no direct Firestore rights. The repository reads a bounded weekly document, computes a draft and checks the version and membership again inside a transaction. A digest of the actor and retry key identifies a receipt. A different payload cannot reuse it. The ledger, event and audience specific feeds commit together. This avoids scans at demo scale but creates write contention beyond a small single network.
 
-The 17 passing tests include unit cases and a full Auth and Firestore emulator walkthrough. Chrome exercised real controls separately. See [verification](IMPLEMENTATION_REPORT.md) for exact scope and remaining limitations.
+The 24 passing tests include 23 unit cases and an Auth and Firestore emulator walkthrough. Chrome exercised the appointment, map and supply controls separately. See [verification](IMPLEMENTATION_REPORT.md) for exact scope and remaining limitations.
 
-The production measurement counted 75174 Python bytes among 103399 authored application bytes, **72.70%**. Authored HTML, CSS and JavaScript are included. Tests and utilities are reported separately. Original kit files, the Firebase SDK, datasets, generated JSON, caches, manifests and documentation do not enter the ratio. GitHub Linguist uses a different file selection and may report a different percentage.
+The production measurement counted 109871 Python bytes among 152415 authored application bytes, **72.09%**. Authored HTML, CSS and JavaScript are included. Tests and utilities are reported separately. Original kit files, the Firebase SDK, datasets, generated JSON, caches, manifests and documentation do not enter the ratio. GitHub Linguist uses a different file selection and may report a different percentage.
 
 The model assumes a fixed catalogue, direct routes, small batches, one supplier lot per resource and an artificial referral cycle. It cannot evaluate treatment choices, blood compatibility, staffing safety, emissions or real network performance. Multiweek scheduling, carrier capacity and broader external validation are research directions.

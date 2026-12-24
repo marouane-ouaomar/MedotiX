@@ -32,7 +32,7 @@ def signin(browser, name):
 def select(page, key):
     page.fill("#filter input", key)
     click(page, "#filter button")
-    expect(page.locator(".list details")).to_have_count(1)
+    expect(page.locator(".list details[data-case]")).to_have_count(1)
 
 
 with sync_playwright() as engine:
@@ -47,7 +47,8 @@ with sync_playwright() as engine:
     click(atlas, "[data-command=review]")
     tower = signin(browser, "tower")
     click(tower, "[data-command=plan]")
-    expect(tower.locator(".graph")).to_be_visible()
+    click(tower, "nav [data-view=map]")
+    expect(tower.locator("#private .graph")).to_be_visible()
     bay = signin(browser, "bay")
     select(bay, "MR001")
     click(bay, "[data-command=approve]")

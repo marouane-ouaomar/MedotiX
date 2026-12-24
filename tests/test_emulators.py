@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from medotix.firebase import AUTH_HOST, DB_HOST, LOCAL, PROJECT
 from medotix.main import app
 from medotix.repository import Network
+from scripts.seed_demo import ROLES
 
 pytestmark = [
     pytest.mark.emulator,
@@ -112,7 +113,9 @@ def test_full_path():
         assert send("atlas", "review", key, priority=2).status_code == 200
         assert send("tower", "plan").status_code == 200
         c = net.read().cases[key]
-        hospital = {"A": "atlas", "B": "bay", "C": "cedar"}[c.destination]
+        hospital = next(
+            name for name, (_, org) in ROLES.items() if org == c.destination
+        )
         assert key in page(hospital, "requests").text
         assert key in page("depot", "requests").text
         assert key not in page("blood", "requests").text
