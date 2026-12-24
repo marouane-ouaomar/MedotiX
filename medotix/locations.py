@@ -1,6 +1,8 @@
 """New York State health facility coordinates. D and E are simulated hubs."""
 
-from math import dist
+import json
+from functools import lru_cache
+from pathlib import Path
 
 # Name, street, borough, latitude, longitude, preferred map label
 FACILITIES = {
@@ -68,6 +70,70 @@ FACILITIES = {
         -73.815475,
         "Flushing",
     ),
+    "K": (
+        "Jacobi Medical Center",
+        "1400 Pelham Parkway South",
+        "Bronx",
+        40.857388,
+        -73.846741,
+        "Jacobi",
+    ),
+    "L": (
+        "Lincoln Medical Center",
+        "234 East 149th Street",
+        "Bronx",
+        40.817661,
+        -73.92421,
+        "Lincoln",
+    ),
+    "M": (
+        "North Central Bronx Hospital",
+        "3424 Kossuth Avenue",
+        "Bronx",
+        40.880512,
+        -73.881538,
+        "North Central Bronx",
+    ),
+    "N": (
+        "Queens Hospital Center",
+        "82-68 164th Street",
+        "Queens",
+        40.71722,
+        -73.803581,
+        "Queens",
+    ),
+    "O": (
+        "South Brooklyn Health",
+        "2601 Ocean Parkway",
+        "Brooklyn",
+        40.58662,
+        -73.965797,
+        "South Brooklyn",
+    ),
+    "P": (
+        "Staten Island University Hospital North",
+        "475 Seaview Avenue",
+        "Staten Island",
+        40.58453,
+        -74.08561,
+        "Staten Island",
+    ),
+    "Q": (
+        "Lenox Hill Hospital",
+        "100 East 77th Street",
+        "Manhattan",
+        40.773907,
+        -73.960632,
+        "Lenox Hill",
+    ),
+    "R": (
+        "Long Island Jewish Forest Hills",
+        "102-01 66th Road",
+        "Queens",
+        40.728745,
+        -73.851036,
+        "Forest Hills",
+    ),
     "D": (
         "Queens Supply Depot",
         "Long Island City",
@@ -82,19 +148,31 @@ SITES = {k: v[0] for k, v in FACILITIES.items()}
 HOSPITALS = tuple(k for k in SITES if k not in ("D", "E"))
 
 
-# Local metric grid in km. Suitable only for the NYC demo.
-def point(lat, lon):
-    return ((lon + 74.09) * 84.45, (40.86 - lat) * 111.1)
-
-
-POINTS = {k: point(v[3], v[4]) for k, v in FACILITIES.items()}
-ZONES = {
-    "West": point(40.742, -74.003),
-    "Central": point(40.746, -73.898),
-    "East": point(40.737, -73.835),
+SYSTEMS = {
+    "NYC Health + Hospitals": "ABCFGHKLMNO",
+    "Northwell Health": "PQR",
 }
-MAX_FREIGHT_KM = 16
+
+
+ZONES = {
+    "West": (40.742, -74.003),
+    "Central": (40.746, -73.898),
+    "East": (40.737, -73.835),
+    "Bronx": (40.844, -73.902),
+    "South Brooklyn": (40.611, -73.969),
+    "Staten Island": (40.58, -74.1),
+}
+MAX_FREIGHT_KM = 40
+
+
+@lru_cache
+def routes() -> dict:
+    return json.loads(Path(__file__).with_name("routes.json").read_bytes())
+
+
+def road_km(origin: str, destination: str) -> float:
+    return routes()["km"][origin][destination]
 
 
 def freight(depot, site):
-    return round(dist(POINTS[depot], POINTS[site]), 2)
+    return road_km(depot, site)

@@ -72,7 +72,7 @@ def test_blocked_route():
     b.stocks["D"].destinations = []
     assert set(solve(b, q, d).unresolved.values()) == {"Supply route unavailable"}
     assert {(e["source"], e["end"]) for e in diagram(b)["edges"]} == {
-        ("E", site) for site in "ABFGHIJ"
+        ("E", site) for site in "ABFGHIJKLMNOPQR"
     }
 
 

@@ -102,9 +102,9 @@ def test_old_calendar():
     old = calendar("2026-12-22", benchmark=True).model_dump(mode="json")
     del old["orders"], old["benchmark"]
     new = load_board(old)
-    assert len(new.slots) == 210 and len(old["slots"]) == 70
+    assert len(new.slots) == 434 and len(old["slots"]) == 70
     assert new.stocks["D"].units == old["stocks"]["D"]["units"]
-    assert len(diagram(new)["edges"]) == 15
+    assert len(diagram(new)["edges"]) == 31
     assert load_board(new.model_dump()) == new
 
 
@@ -119,7 +119,7 @@ def test_calendar_rollover_and_lot_replacement():
         apply(b, hospital, advance)
     admin = Member(uid="control", role="admin")
     apply(b, admin, advance)
-    assert b.first == tomorrow and len(b.slots) == 210
+    assert b.first == tomorrow and len(b.slots) == 434
     assert b.slots[future.key].capacity == 17
     with pytest.raises(Conflict):
         apply(b, admin, advance)

@@ -1,36 +1,36 @@
 {% from 'ui.html' import icon %}
 <section class="atlas" aria-label="New York care network">
 <div class="directory">
-<div class="intro"><h1 tabindex="-1">New York City</h1><p>8 hospitals <span>·</span> 2 supply hubs</p>
-<label class="find">{{icon('search')}}<input type="search" aria-label="Find a facility" placeholder="Search facilities or boroughs"></label>
+<div class="intro"><h1 tabindex="-1">New York City</h1><p>{{diagram.count}} hospitals <span>·</span> 2 supply hubs</p>
+<label class="find">{{icon('search')}}<input type="search" aria-label="Find a facility" placeholder="Search hospitals or boroughs"></label>
 <div class="segments" aria-label="Facility type">{% for kind,label in [('all','All'),('hospital','Hospitals'),('hub','Supply hubs')] %}<button data-kind="{{kind}}" aria-pressed="{{'true' if loop.first else 'false'}}">{{label}}</button>{% endfor %}</div></div>
 <div class="places">
 {% for n in diagram.nodes %}
-<div class="place {{n.kind}}" data-key="{{n.key}}" data-x="{{n.x}}" data-y="{{n.y}}" data-label="{{n.label}}">
+<div class="place {{n.kind}}" data-key="{{n.key}}" data-lat="{{n.lat}}" data-lon="{{n.lon}}" data-system="{{n.system}}">
 <button class="placeBtn" aria-expanded="false" aria-controls="{{'desk' if role else 'pub'}}{{n.key}}"><span class="stamp">{{icon(n.kind)}}</span><span>{{n.name}}<small>{{n.borough}} · {{n.links|length}} {{'link' if n.links|length==1 else 'links'}}</small></span>{{icon('right')}}</button>
 <div class="linked" hidden id="{{'desk' if role else 'pub'}}{{n.key}}"><p>{{n.address}} · {{n.borough}}</p>
+{% if n.system %}<button data-system-filter="{{n.system}}">{{n.system}} {{icon('network')}}</button>{% endif %}
 {% for e in n.links %}{% set other=e.source if e.end==n.key else e.end %}
-<button data-related="{{other}}">{{facilities[other][-1]}} <small>{{e.km}} km{% if e.amount %} · {{e.amount}} {{e.unit}}{% endif %}</small></button>
+<button data-related="{{other}}" data-source="{{e.source}}" data-end="{{e.end}}">{{'From' if e.end==n.key else 'To'}} {{facilities[other][-1]}} <small>{{e.km}} km{% if e.amount %} · {{e.amount}} {{e.unit}}{% endif %}</small></button>
 {% else %}No active connections{% endfor %}
 {% if role=='hospital' and n.key in ('D','E') and n.key in sources|map(attribute='key')|list %}<button class="primary" data-view="orders" data-pick="{{n.key}}">Request supplies</button>{% endif %}
+{% if n.kind=='hospital' %}<select class="compare" aria-label="Road distance from {{n.label}}"><option value="">Road distance to another hospital</option>
+{% for key,km in n.destinations %}<option value="{{key}}">{{facilities[key][-1]}} · {{km}} km</option>{% endfor %}</select>{% endif %}
 </div></div>
 {% endfor %}
 <p class="nothing" hidden>No facilities match. Try another borough.</p></div>
-<div class="disclosure">Real locations. Simulated services and routes.</div>
+<div class="disclosure">Simulated supply and referrals · Road estimates</div>
 </div>
 <div class="map-pane">
-<div class="viewport" aria-label="Interactive map of New York City" tabindex="0">
-<svg class="graph" role="img" aria-label="Simulated facility connections"><g class="geo">
-<image href="/static/nyc.webp" width="1400" height="1140"/>
-{% for x,y,text in [(420,438,'MANHATTAN'),(795,701,'QUEENS'),(501,991,'BROOKLYN'),(692,100,'THE BRONX'),(175,530,'NEW JERSEY'),(285,909,'New York Harbor'),(1175,285,'Long Island Sound'),(460,163,'Morningside'),(333,676,'Lower Manhattan'),(846,402,'Jackson Heights'),(681,930,'Bedford Stuyvesant'),(1022,795,'Forest Hills'),(655,513,'Sunnyside'),(547,760,'Williamsburg'),(350,557,'Chelsea')] %}
-<text x="{{x}}" y="{{y}}" text-anchor="middle" class="{{'borough' if loop.index<=5 else 'hood'}}">{{text}}</text>
-{% endfor %}
-{% for e in diagram.edges %}<path data-from="{{e.source}}" data-to="{{e.end}}" class="route {{'referral' if e.unit=='visits' else e.source}} {{'shipping' if e.amount}}" vector-effect="non-scaling-stroke"/>{% endfor %}
-</g></svg>
+<div class="viewport graph" aria-label="Interactive world map centered on New York" tabindex="0"></div>
+<template class="features">
 {% for n in diagram.nodes %}<button class="pin {{n.kind}}" data-pin="{{n.key}}" aria-label="{{n.name}}" aria-pressed="false">{{icon(n.kind)}}<span>{{n.label}}</span></button>{% endfor %}
-</div>
-<div class="layers"><button aria-pressed="true" data-routes>{{icon('network')}} Connections</button></div>
+{% for e in diagram.edges %}<i data-from="{{e.source}}" data-to="{{e.end}}" data-km="{{e.km}}" data-tone="{{'referral' if e.unit=='visits' else e.source}}" data-active="{{1 if e.amount else 0}}">{{e.line|tojson}}</i>{% endfor %}
+</template>
+<div class="layers"><button aria-pressed="true" data-routes>{{icon('network')}} Connections</button>
+<select aria-label="Filter by health system" class="systems"><option value="">All systems</option>{% for name in diagram.systems %}<option>{{name}}</option>{% endfor %}</select></div>
+<button class="trip" hidden title="Clear route" aria-live="polite"></button>
 <div class="zoom"><button aria-label="Zoom in" data-zoom="in">+</button><button aria-label="Zoom out" data-zoom="out">−</button><button aria-label="Fit facilities" data-zoom="fit">{{icon('focus')}}</button></div>
 <div class="legend">{% for kind,title in [('hospital','Hospital'),('depot','Supply depot'),('blood','Blood hub')] %}<span class="{{kind}}"><i></i>{{title}}</span>{% endfor %}</div>
-<div class="credits"><a href="https://health.data.ny.gov/Health/Health-Facility-General-Information/vn5v-hh5r" target="_blank" rel="noopener">NYSDOH</a> · <a href="https://opendata.cityofnewyork.us/" target="_blank" rel="noopener">NYC Open Data</a> · Straight line distances</div>
+<div class="credits"><span hidden class="offline">Basic map · Natural Earth · </span><a href="https://data.cityofnewyork.us/d/inkn-q76z" target="_blank" rel="noopener">NYC roads</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a></div>
 </div></section>

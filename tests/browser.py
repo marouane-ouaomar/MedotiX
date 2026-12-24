@@ -16,6 +16,7 @@ with sync_playwright() as driver:
             "response",
             lambda r: print(r.status, r.url.split("?")[0]) if r.status >= 400 else None,
         )
+        page.route("https://tile.openstreetmap.org/**", lambda route: route.abort())
         page.goto("http://127.0.0.1:8076")
         page.wait_for_load_state("networkidle")
         if role == "tower":

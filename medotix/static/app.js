@@ -1,5 +1,5 @@
 import {initializeApp} from './vendor/firebase-app.js'
-import {mountMap} from './map.js?v=3'
+import {mountMap} from './map.js?v=4'
 import {getAuth,connectAuthEmulator,onAuthStateChanged,signOut,signInWithEmailAndPassword,createUserWithEmailAndPassword,sendPasswordResetEmail,setPersistence,browserSessionPersistence} from './vendor/firebase-auth.js'
 
 const $=selector=>document.querySelector(selector)

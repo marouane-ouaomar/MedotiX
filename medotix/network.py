@@ -2,10 +2,17 @@
 
 from collections import Counter
 from collections.abc import Sequence
-from math import dist
 
 from medotix.domain import Board, Member, Role
-from medotix.locations import FACILITIES, HOSPITALS, MAX_FREIGHT_KM, POINTS, freight
+from medotix.locations import (
+    FACILITIES,
+    HOSPITALS,
+    MAX_FREIGHT_KM,
+    SYSTEMS,
+    freight,
+    road_km,
+    routes,
+)
 
 
 def diagram(board: Board | None = None, member: Member | None = None) -> dict:
@@ -66,9 +73,11 @@ def diagram(board: Board | None = None, member: Member | None = None) -> dict:
                 end=destination,
                 amount=amount,
                 unit="visits",
-                km=round(dist(POINTS[origin], POINTS[destination]), 2),
+                km=road_km(origin, destination),
             )
         )
+    for edge in edges:
+        edge["line"] = routes()["lines"][edge["source"]][edge["end"]]
     nodes = []
     for key, (name, address, borough, lat, lon, label) in FACILITIES.items():
         links = [e for e in edges if key in (e["source"], e["end"])]
@@ -79,12 +88,18 @@ def diagram(board: Board | None = None, member: Member | None = None) -> dict:
                 address=address,
                 borough=borough,
                 label=label,
-                x=round((lon + 74.09) * 4000, 2),
-                y=round((40.86 - lat) * 5280, 2),
+                lat=lat,
+                lon=lon,
+                system=next(
+                    (name for name, group in SYSTEMS.items() if key in group), ""
+                ),
+                destinations=sorted(
+                    routes()["km"][key].items(), key=lambda pair: pair[1]
+                ),
                 kind="hospital"
                 if key in HOSPITALS
                 else ("depot" if key == "D" else "blood"),
                 links=links,
             )
         )
-    return dict(nodes=nodes, edges=edges)
+    return dict(nodes=nodes, edges=edges, systems=list(SYSTEMS), count=len(HOSPITALS))

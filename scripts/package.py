@@ -11,6 +11,7 @@ def runtime_files(root: Path):
             "LICENSE",
             "docs/results/standard.json",
             "medotix/forecast.json",
+            "medotix/routes.json",
         )
     ]
     sources.extend((root / "medotix").glob("*.py"))
@@ -23,7 +24,10 @@ def runtime_files(root: Path):
             "vendor/firebase-auth.js",
             "app.js",
             "app.css",
-            "nyc.webp",
+            "land.json",
+            "vendor/leaflet.js",
+            "vendor/leaflet.css",
+            "vendor/leaflet-LICENSE.txt",
             "map.js",
             "mark.svg",
         )

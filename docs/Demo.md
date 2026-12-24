@@ -4,7 +4,9 @@
 
 ## 1. Show the network
 
-Select **Woodhull** on the map. Two links remain highlighted. Select **Supply depot** in its details to show the hospitals connected to Queens. Switch **Connections** off and back on. The labels give estimated distances. The curves show supply relationships. No real shipments occur.
+Select **Woodhull** on the map. Two links remain highlighted. Switch **Connections** off and back on. Select **From Supply depot** to trace the 4.63 km road estimate from Queens. No real shipments occur.
+
+Close the route. Choose **Road distance to another hospital** and select **Staten Island** to show a 21.37 km journey from Woodhull. Zoom out beyond New York. The underlying world map stays visible. Select the square control to return to the city. Use **All systems** to isolate the hospitals in either of the two documented systems.
 
 ## 2. Request three kits
 

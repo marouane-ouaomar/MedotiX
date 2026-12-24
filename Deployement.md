@@ -64,7 +64,7 @@ python scripts/check_language_mix.py
 python -m pytest -q
 ```
 
-Expect 5460 rows in `data/history.csv`, 15 series in `medotix/forecast.json`, and paired results under `docs/results`. The model and results ship with the application so regeneration is optional. The integration test skips unless explicitly enabled. The browser modules ship under `medotix/static/vendor`. To restore missing copies, run `python scripts/sdk.py`. This downloads the two Firebase 12.6.0 modules and redirects the Auth module import to the local copy.
+Expect 11284 rows in `data/history.csv`, 31 series in `medotix/forecast.json`, and paired results under `docs/results`. The [geography notes](docs/Design.md) explain road data, attribution and the optional rebuild. The model and results ship with the application so regeneration is optional. The integration test skips unless explicitly enabled. The browser modules ship under `medotix/static/vendor`. To restore missing copies, run `python scripts/sdk.py`. This downloads the two Firebase 12.6.0 modules and redirects the Auth module import to the local copy.
 
 ## 3. Start Firebase locally
 
@@ -104,7 +104,7 @@ python -m scripts.seed_demo
 python -m uvicorn medotix.main:app --host 127.0.0.1 --port 8076 --workers 1 --no-access-log
 ```
 
-Seed only once per clean emulator session. Expect a synthetic week beginning two UTC dates ahead, eight waiting requests and twelve random passwords in `.local/accounts.json`. Keep this file private. Open [health](http://127.0.0.1:8076/health) and confirm emulator mode. Visit [the site](http://127.0.0.1:8076). An unsigned visit to [the workspace](http://127.0.0.1:8076/workspace) must return 401.
+Seed only once per clean emulator session. Expect a synthetic week beginning two UTC dates ahead, eight waiting requests and twenty random passwords in `.local/accounts.json`. Keep this file private. Open [health](http://127.0.0.1:8076/health) and confirm emulator mode. Visit [the site](http://127.0.0.1:8076). An unsigned visit to [the workspace](http://127.0.0.1:8076/workspace) must return 401.
 
 Use separate browser sessions or sign out between accounts. The web SDK keeps the session in the current tab. Refresh after other users take action.
 
@@ -119,6 +119,14 @@ Use separate browser sessions or sign out between accounts. The web SDK keeps th
 | kings | Kings County Hospital Center |
 | brooklyn | Brooklyn Hospital Center |
 | flushing | Flushing Hospital Medical Center |
+| jacobi | Jacobi Medical Center |
+| lincoln | Lincoln Medical Center |
+| northbronx | North Central Bronx Hospital |
+| queens | Queens Hospital Center |
+| southbrooklyn | South Brooklyn Health |
+| staten | Staten Island University Hospital North |
+| lenox | Lenox Hill Hospital |
+| foresthills | Long Island Jewish Forest Hills |
 | depot | Queens Supply Depot, imaging kits |
 | blood | Brooklyn Blood Hub, abstract blood packs |
 | patient | MR001 and personal requests |
@@ -138,6 +146,7 @@ python -m pytest -q
 Remove-Item Env:TEST_EMULATORS
 python -m scripts.seed_demo --reset
 python tests/story.py
+python tests/map_browser.py
 python tests/supply_browser.py
 python tests/auth_browser.py
 python tests/browser.py
@@ -151,6 +160,7 @@ python -m scripts.seed_demo --reset
 TEST_EMULATORS=1 python -m pytest -q
 python -m scripts.seed_demo --reset
 python tests/story.py
+python tests/map_browser.py
 python tests/supply_browser.py
 python tests/auth_browser.py
 python tests/browser.py
@@ -177,7 +187,7 @@ firebase deploy --only firestore:rules,firestore:indexes --project YOUR_VERIFIED
 Use `firebase.cmd` instead of `firebase` in PowerShell if scripts are blocked. Check the published rules in the console. The [Admin SDK](https://firebase.google.com/docs/admin/setup) bypasses these rules. The backend verifies [ID tokens](https://firebase.google.com/docs/auth/admin/verify-id-tokens), revocation and membership.
 
 6. Create a dedicated service identity limited to the isolated project. Grant Firestore data access and Auth user lookup needed for revocation checks. Start with Cloud Datastore User and Firebase Authentication Viewer, then reduce scope if possible. Never grant project Owner. If policy prohibits service keys, stay local. Supply the service JSON through a protected environment secret. Never paste it in commands, source, screenshots or browser settings.
-7. Manually create twelve synthetic accounts in Firebase Authentication using unique private passwords. Verify their UIDs independently. For a single seed process set `DEMO_UIDS` to a JSON object mapping each of the twelve keys in the table to the matching real UID. Use the same environment settings as the hosted app below. Run `python -m scripts.seed_demo --hosted` once from a secure terminal. It only binds existing identities and refuses an existing calendar. Remove `DEMO_UIDS` afterward. Never put the UID map in public assets. Ordinary new accounts receive patient access only.
+7. Manually create twenty synthetic accounts in Firebase Authentication using unique private passwords. Verify their UIDs independently. For a single seed process set `DEMO_UIDS` to a JSON object mapping each of the twenty keys in the table to the matching real UID. Use the same environment settings as the hosted app below. Run `python -m scripts.seed_demo --hosted` once from a secure terminal. It only binds existing identities and refuses an existing calendar. Remove `DEMO_UIDS` afterward. Never put the UID map in public assets. Ordinary new accounts receive patient access only.
 
 ## 7. Prepare GitHub and an archive
 

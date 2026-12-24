@@ -31,7 +31,7 @@ def fixture():
 
 def test_clean():
     raw = generate()
-    assert clean(raw).shape == (5460, 5)
+    assert clean(raw).shape == (11284, 5)
     raw.loc[0, "demand"] = -1
     with pytest.raises(ValueError):
         clean(raw)

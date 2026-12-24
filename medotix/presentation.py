@@ -381,7 +381,6 @@ def workspace(
     if m.role == Role.admin:
         context.update(
             nodes=nodes(b, rows),
-            diagram=diagram(b, m),
             plan=b.plan,
             experiment=b.experiment,
             movements=[

@@ -12,8 +12,10 @@ from medotix.locations import ZONES as ZONES
 
 SERVICES = {"Imaging": ("Kit", 2, "D"), "Day care": ("Blood pack", 1, "E")}
 Service = Literal["Imaging", "Day care"]
-Zone = Literal["West", "Central", "East"]
-Hospital = Literal["A", "B", "C", "F", "G", "H", "I", "J"]
+Zone = Literal["West", "Central", "East", "Bronx", "South Brooklyn", "Staten Island"]
+Hospital = Literal[
+    "A", "B", "C", "F", "G", "H", "I", "J", "K", "L", "M", "N", "O", "P", "Q", "R"
+]
 
 
 def now() -> datetime:

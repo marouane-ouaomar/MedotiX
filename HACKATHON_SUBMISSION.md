@@ -12,7 +12,7 @@ This coordination gap inspired MedotiX. Patients can compare practical alternati
 
 ## What works
 
-The map connects eight real New York hospital locations to two simulated suppliers. A hospital can request stock independently of an appointment. The supplier reviews available units above reserve, approves and dispatches the order. The receiving hospital confirms delivery.
+The map connects 16 real New York hospital locations to two simulated suppliers. A hospital can request stock independently of an appointment. The supplier reviews available units above reserve, approves and dispatches the order. The receiving hospital confirms delivery.
 
 Patients request scheduled services within their travel and access limits. Staff authorize eligibility and priority. The Control Tower compares demand with open windows and searches for an assignment with an eligible supply route. Hospital, supplier and patient must all agree. A transaction checks the latest state before it holds a place and reserves units.
 

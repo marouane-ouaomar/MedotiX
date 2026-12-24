@@ -26,6 +26,14 @@ ROLES = {
     "kings": ("hospital", "H"),
     "brooklyn": ("hospital", "I"),
     "flushing": ("hospital", "J"),
+    "jacobi": ("hospital", "K"),
+    "lincoln": ("hospital", "L"),
+    "northbronx": ("hospital", "M"),
+    "queens": ("hospital", "N"),
+    "southbrooklyn": ("hospital", "O"),
+    "staten": ("hospital", "P"),
+    "lenox": ("hospital", "Q"),
+    "foresthills": ("hospital", "R"),
 }
 
 

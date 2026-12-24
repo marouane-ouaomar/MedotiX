@@ -19,7 +19,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from medotix.components import queue, supplies
 from medotix.domain import Member, Role
 from medotix.firebase import LOCAL, WEB, identify
-from medotix.locations import FACILITIES
+from medotix.locations import FACILITIES, routes
 from medotix.network import diagram
 from medotix.operations import operations
 from medotix.presentation import readable, workspace
@@ -59,7 +59,9 @@ async def protect(request: Request, call_next):
             recent.append(monotonic())
     response = await call_next(request)
     response.headers["X-Content-Type-Options"] = "nosniff"
-    response.headers["Referrer-Policy"] = "no-referrer"
+    response.headers["Referrer-Policy"] = (
+        "origin" if request.url.path == "/" else "no-referrer"
+    )
     response.headers["Cache-Control"] = (
         "private, no-store"
         if not request.url.path.startswith("/static")
@@ -71,7 +73,7 @@ async def protect(request: Request, call_next):
         else "https://identitytoolkit.googleapis.com https://securetoken.googleapis.com"
     )
     response.headers["Content-Security-Policy"] = (
-        f"default-src 'self'; connect-src 'self' {connect}; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+        f"default-src 'self'; img-src 'self' https://tile.openstreetmap.org; connect-src 'self' {connect}; object-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
     )
     if not LOCAL:
         response.headers["Strict-Transport-Security"] = "max-age=31536000"
@@ -122,6 +124,15 @@ def landing():
 @app.get("/config")
 def config():
     return {"web": WEB, "local": LOCAL}
+
+
+@app.get("/roads/{origin}/{destination}")
+def road(origin: str, destination: str):
+    data = routes()
+    line = data["lines"].get(origin, {}).get(destination)
+    if not line:
+        raise HTTPException(404)
+    return {"km": data["km"][origin][destination], "line": line}
 
 
 @app.get("/health")

@@ -1,7 +1,7 @@
 {% from 'ui.html' import icon,logo,tag %}
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>MedotiX · New York care network</title><link rel="icon" href="/static/mark.svg"><link rel="stylesheet" href="/static/app.css?v=3">
-<script type="module" src="/static/app.js?v=3"></script></head>
+<title>MedotiX · New York care network</title><link rel="icon" href="/static/mark.svg"><link rel="stylesheet" href="/static/vendor/leaflet.css"><link rel="stylesheet" href="/static/app.css?v=4">
+<script src="/static/vendor/leaflet.js"></script><script type="module" src="/static/app.js?v=4"></script></head>
 <body><div id="public">
 <header class="top">{{logo()}}<nav><a href="/" class="selected">{{icon('Map')}} Network map</a><a href="#about">How it works</a></nav><div class="row">{{tag()}}<button class="primary" data-login="Sign in">Sign in {{icon('arrow')}}</button></div></header>
 <main>{% include 'network.html' %}</main>
@@ -9,7 +9,7 @@
 <p>Choose a hospital to trace its supply links. Sign in to request an appointment or open your staff workspace.</p>
 <p>Hospital staff review the visit. A supplier checks stock. The patient accepts the offer. Only then does MedotiX reserve a slot and supplies.</p>
 <p>Hospitals can also order directly from a supply hub.</p>
-<p class="muted">The New York hospitals are real. All routes, services, orders and capacity figures are simulated. No hospital affiliation or real appointments.</p>
+<p class="muted">Hospital locations and listed health systems are real. Services, supply links and referrals are simulated. Road distances use nearby street junctions and exclude traffic and turn restrictions. No hospital endorsement or real appointments.</p>
 <button class="primary" data-login="Create patient account">Create patient account</button></dialog></div>
 <dialog id="access" aria-labelledby="authTitle"><button class="close" aria-label="Close">×</button>{{logo()}}
 <h2 id="authTitle">Sign in</h2><p class="muted">{{'Local demo' if local else 'Simulation'}} · Use fictional details only</p>

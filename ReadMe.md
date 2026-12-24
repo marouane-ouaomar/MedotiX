@@ -11,11 +11,13 @@ The demo runs on FastAPI Cloud Hobby with Firebase Spark. The first request may 
 
 [Setup and deployment](Deployement.md) · [Python report](PYTHON_MODULE_REPORT.md) · [Demo script](HACKATHON_SUBMISSION.md) · [Verification](IMPLEMENTATION_REPORT.md)
 
-![Interactive New York network map](docs/landing.png)
+![MedotiX with its local fallback map](docs/landing.png)
+
+The live map uses Leaflet and OpenStreetMap. The screenshot shows the fallback layer tested without external tiles.
 
 ## Explore the map and request supplies
 
-Search eight New York hospitals and follow 15 simulated links to two supply hubs. Select Woodhull, then the Queens Supply Depot. Hospital staff can request imaging kits directly, track approval and confirm receipt. Approved orders and appointments draw from the same inventory.
+Search 16 New York hospitals across all five boroughs and follow 31 simulated links to two supply hubs. Select Woodhull, then the Queens Supply Depot. Hospital staff can request imaging kits directly, track approval and confirm receipt. Approved orders and appointments draw from the same inventory.
 
 [Classroom walkthrough](docs/Demo.md) · [Geography and attribution](docs/Design.md)
 
@@ -54,7 +56,7 @@ The extra visits required more simulated transport. Expiry did not improve. Open
 
 Python handles authorization, state changes, forecasting, optimization, simulation and rendering. FastAPI serves Jinja pages and protected fragments from one origin. The modular Firebase SDK handles authentication. The server verifies tokens, checks memberships and owns all Firestore access.
 
-Pandas and NumPy prepare 15 daily series. Scikit learn Ridge competes with a weekly baseline on chronological data. SciPy solves a sparse binary allocation problem. An event simulator compares the plan with priority ordered local queues. The engine also runs without a browser.
+Pandas and NumPy prepare 31 daily series. Scikit learn Ridge competes with a weekly baseline on chronological data. SciPy solves a sparse binary allocation problem. An event simulator compares the plan with priority ordered local queues. The engine also runs without a browser.
 
 ![Control Tower](docs/tower.png)
 

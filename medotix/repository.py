@@ -6,20 +6,24 @@ from firebase_admin import firestore
 
 from medotix.domain import Board, Member, Role, calendar, now
 from medotix.firebase import database
+from medotix.locations import HOSPITALS
 from medotix.workflow import Command, Conflict, apply, ensure, require
 
 
 def load_board(data: dict) -> Board:
     """Expand earlier demo calendars in memory without rewriting existing records."""
     board = Board.model_validate(data)
-    if not any(s.site == "F" for s in board.slots.values()):
+    missing = set(HOSPITALS) - {s.site for s in board.slots.values()}
+    if missing and not board.benchmark:
         extra = calendar(board.first)
         for key, slot in extra.slots.items():
-            if slot.site in ("F", "G", "H", "I", "J"):
+            if slot.site in missing:
                 board.slots[key] = slot
         for stock in board.stocks.values():
             stock.destinations.extend(
-                k for k in ("F", "G", "H", "I", "J") if k not in stock.destinations
+                k
+                for k in extra.stocks[stock.site].destinations
+                if k in missing and k not in stock.destinations
             )
     return board
 

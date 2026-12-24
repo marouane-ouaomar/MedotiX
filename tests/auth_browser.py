@@ -7,6 +7,7 @@ from playwright.sync_api import expect, sync_playwright
 with sync_playwright() as engine:
     browser = engine.chromium.launch(channel="chrome", headless=True)
     page = browser.new_page(viewport={"width": 390, "height": 844})
+    page.route("https://tile.openstreetmap.org/**", lambda route: route.abort())
     page.goto("http://127.0.0.1:8076")
     page.wait_for_load_state("networkidle")
     email = uuid4().hex + "@example.test"

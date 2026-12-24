@@ -20,6 +20,7 @@ def signin(browser, name):
     page = browser.new_page()
     page.set_default_timeout(10000)
     page.on("dialog", lambda dlg: dlg.accept())
+    page.route("https://tile.openstreetmap.org/**", lambda route: route.abort())
     page.goto("http://127.0.0.1:8076")
     page.wait_for_load_state("networkidle")
     page.locator("header button").first.click()

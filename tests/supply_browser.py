@@ -10,6 +10,7 @@ def login(browser, name):
     p = browser.new_page()
     p.set_default_timeout(15000)
     p.on("dialog", lambda dlg: dlg.accept())
+    p.route("https://tile.openstreetmap.org/**", lambda route: route.abort())
     p.goto("http://127.0.0.1:8076", wait_until="networkidle")
     p.locator("header button").first.click()
     for field in ("email", "password"):
@@ -29,7 +30,7 @@ with sync_playwright() as driver:
     staff = login(browser, "woodhull")
     staff.click("nav [data-view=map]")
     staff.click("#private [data-pin=D]")
-    expect(staff.locator("#private .route.lit")).to_have_count(8)
+    expect(staff.locator("#private .route.lit")).to_have_count(16)
     staff.click("#deskD [data-pick=D]")
     staff.fill("#order [name=amount]", "3")
     staff.click("#order button")

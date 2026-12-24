@@ -23,7 +23,7 @@ with TestClient(app) as client:
     assert client.get("/").status_code==200
     assert client.get("/static/app.js").status_code==200
     assert client.get("/workspace").status_code==401
-    assert len(load())==15
+    assert len(load())==31
     print("Archive smoke passed")
 """,
         ],

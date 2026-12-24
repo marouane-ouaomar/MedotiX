@@ -13,8 +13,8 @@ from typing import Literal
 import numpy as np
 from pydantic import Field
 
-from medotix.allocation import solve
-from medotix.domain import SERVICES, ZONES, Case, Choice, Record, calendar, day_after
+from medotix.allocation import LAB_ZONES, solve
+from medotix.domain import SERVICES, Case, Choice, Record, calendar, day_after
 
 
 class Scenario(Record):
@@ -173,7 +173,7 @@ class Twin:
             for k, c in self.active.items()
         }
         zones = {}
-        for zone in ZONES:
+        for zone in LAB_ZONES:
             values = [waits[k] for k, c in self.active.items() if c.zone == zone]
             zones[zone] = dict(n=len(values), **wait_stats(values))
         count = len(self.active)

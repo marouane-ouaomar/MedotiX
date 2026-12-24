@@ -29,7 +29,7 @@ After the calendar passes, use `python -m scripts.seed_demo --reset` with the pr
 
 ## Functionality
 
-* Authentication uses the bundled Firebase web modules and server verification. New users have patient scope. The seed creates trusted memberships for the eight hospitals, two suppliers, the patient and administrator.
+* Authentication uses the bundled Firebase web modules and server verification. New users have patient scope. The seed creates trusted memberships for the 16 hospitals, two suppliers, the patient and administrator.
 * The request form records service, date window, region, distance and step free preference. Staff approve eligibility and set priority. Patients see a limited view of alternatives and can decline, cancel or replace requests.
 * The Control Tower shows forecast pressure, a New York map, proposed movements, assignment evidence, a local scheduling comparison, recent events and a separate configurable simulation.
 * Each supplier sees its own stock, safety floor, reservations, route coverage, expiry and pending resource proposals. Each hospital sees relevant requests, capacity controls, approved requirements and shared supplier summaries. Appointments generate supply proposals. Hospitals can also request supplies directly. Approval holds stock, dispatch debits it and the hospital acknowledges receipt. See the [classroom demo](docs/Demo.md).
@@ -41,20 +41,21 @@ After the calendar passes, use `python -m scripts.seed_demo --reset` with the pr
 | Check | Observed result |
 | --- | --- |
 | Python 3.12.14 dependencies | Installed in the project environment, imported and exercised |
-| Pytest | 23 unit tests and one separate emulator integration test passed |
-| Ruff check and format verification | Passed across 31 Python files |
+| Pytest | 26 unit tests and one separate emulator integration test passed |
+| Ruff check and format verification | Passed across 34 Python files |
 | mypy with check untyped defs | Passed across 15 application modules |
 | Firebase CLI 15.37.0 and JDK 25 | Local Auth on 9099 and Firestore on 8185 |
 | Real emulator workflow | Registration, role isolation, staff review, transaction, audit, shipment and completion passed |
 | Contention | Concurrent accept calls produced one success and one conflict, with one reservation |
+| Browser test tests/map_browser.py | Desktop and phone zoom, world boundaries with tiles blocked, system filters and directed road previews passed |
 | Browser test tests/story.py | New request, eligibility, allocation, three approvals, inventory, standard and disrupted runs, JSON download and sign out passed |
 | Browser test tests/auth_browser.py | Mobile keyboard registration, sign out and Auth emulator password reset queue passed |
 | Browser test tests/supply_browser.py | Woodhull selected the Queens depot on the map and requested three kits. Approval, dispatch, receipt and isolation from unrelated staff passed. |
 | Browser test tests/browser.py | All four overviews fit widths 390, 820, 1366 and 1920 without document overflow |
-| Source archive | 55 entries, ZIP integrity checked, extracted application, static script, model and unauthorized access smoke passed |
+| Source archive | 59 entries, ZIP integrity checked, extracted application, static script, model and unauthorized access smoke passed |
 | Docker | Desktop Linux engine unavailable, no container image tested or supplied |
 | Hosted deployment | The health endpoint reported hosted mode. The public page and bundled browser files matched the prepared release. Anonymous workspace access returned HTTP 401. |
-| Hosted access checks | All twelve synthetic logins opened and refreshed the correct workspace. The administrator could open the simulation. Each other account received HTTP 403 for that view. Both suppliers were denied the capacity view. The patient saw MR001 without MR002 and received HTTP 403 for inventory. |
+| Hosted access checks | All twenty synthetic logins opened and refreshed the correct workspace. The administrator could open the simulation. Each other account received HTTP 403 for that view. Both suppliers were denied the capacity view. The patient saw MR001 without MR002 and received HTTP 403 for inventory. |
 
 The hosted checks blocked application commands. The supply browser test exercised a direct order at Woodhull and verified isolation from other hospitals and suppliers. The tests exercised reads and sign ins. Reservation and shipment changes were tested separately on the local emulators.
 
@@ -70,11 +71,11 @@ The emulator checks rejected malformed bearer tokens, direct Firestore reads and
 | Standard simulated distance in km | 347.75 | 476.39 |
 | Standard expired units | 12 | 12 |
 
-The original three hospital benchmark uses 13 km for both policies. The operational New York map uses a 16 km limit. Bellevue imaging daily MAE was 2.050 for Ridge and 3.768 for the weekly baseline. [Evaluation and assumptions](PYTHON_MODULE_REPORT.md) explain the chronological split, logistics, fairness diagnostics and limitations.
+The New York map includes 16 hospitals and 31 supply connections. The original three hospital benchmark uses 13 km for both policies. The operational New York map uses a 40 km limit. Bellevue imaging daily MAE was 2.050 for Ridge and 3.768 for the weekly baseline. [Evaluation and assumptions](PYTHON_MODULE_REPORT.md) explain the chronological split, logistics, fairness diagnostics and limitations.
 
 ## Source composition
 
-`python scripts/check_language_mix.py` counted 109871 Python bytes, 13798 HTML and Jinja bytes, 15861 CSS bytes, 12596 JavaScript bytes and 289 SVG bytes in the application. The result was **72.09% Python** out of 152415 bytes. Tests and scripts are measured separately. Original brand material, vendor SDK, generated artifacts, metadata, startup infrastructure, data, caches, dependencies and documents are excluded. GitHub Linguist applies its own file selection.
+`python scripts/check_language_mix.py` counted 112458 Python bytes, 14178 HTML and Jinja bytes, 16957 CSS bytes, 15807 JavaScript bytes and 289 SVG bytes in the application. The result was **70.42% Python** out of 159689 bytes. Tests and scripts are measured separately. Original brand material, vendor SDK, generated artifacts, metadata, startup infrastructure, data, caches, dependencies and documents are excluded. GitHub Linguist applies its own file selection.
 
 The prose audit retained required syntax in commands, links, attributes, file paths, official dependency names, identifiers, dates, numeric values and Markdown tables. Original license and vendor texts are preserved.
 
