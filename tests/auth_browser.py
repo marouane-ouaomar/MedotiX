@@ -10,6 +10,15 @@ with sync_playwright() as engine:
     page.route("https://tile.openstreetmap.org/**", lambda route: route.abort())
     page.goto("http://127.0.0.1:8076")
     page.wait_for_load_state("networkidle")
+    for width, height in [(1366, 820), (320, 568), (844, 390), (390, 844)]:
+        page.set_viewport_size({"width": width, "height": height})
+        page.get_by_role("link", name="How it works").click()
+        create = page.locator("#about").get_by_role("button", name="Create patient account")
+        expect(create).to_be_in_viewport(ratio=1)
+        expect(create).to_have_css("color", "rgb(255, 255, 255)")
+        create.click()
+        expect(page.locator("#authTitle")).to_have_text("Create patient account")
+        page.locator("#access .close").click()
     email = uuid4().hex + "@example.test"
     page.locator("header button").first.click()
     page.locator('#access [data-login="Create patient account"]').click()

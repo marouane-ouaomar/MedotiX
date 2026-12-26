@@ -104,7 +104,11 @@ dialog::backdrop{background:#0c25395e;backdrop-filter:blur(4px)}
 dialog .close{float:right;border:none;font-size:24px;min-height:32px;padding:0 9px}
 dialog h2{font-size:27px;margin:24px 0 8px}dialog p{margin:10px 0}
 dialog form label{margin:17px 0}dialog button:not(.close){width:100%}
-dialog [data-login]{color:var(--green);border:0}
+dialog [data-login]:not(.primary){color:var(--green);border:0}
+#about[open]{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:16px}
+#about .about-copy{overflow-y:auto}
+#about h2,#about p:last-child{margin-block:0}
+@media(max-height:600px),(max-width:375px){#about{padding:18px;gap:12px}#about h2{font-size:22px}}
 [role=alert]{color:#ae3850}
 #notice{position:fixed;z-index:12;bottom:22px;left:50%;transform:translateX(-50%);padding:13px 20px;color:white;background:var(--ink);border-radius:12px;box-shadow:var(--shade)}
 
